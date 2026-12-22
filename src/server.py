@@ -61,6 +61,7 @@ class ActiveQuiz:
         self.id = qid
         self.data = prepare(data)
         self.media_dir = media_dir
+        self.media = library.media_list(self.data, media_dir)
         self.rounds = self.data["rounds"]
         self.options = {}
         for r, rnd in enumerate(self.rounds):
@@ -480,6 +481,7 @@ class App:
         quiz = g.quiz
         s = g.current()
         out.update({"step": g.step, "steps": [step_label(x) for x in quiz.steps], "quizId": quiz.id,
+                    "session": g.session, "media": quiz.media,
                     "kind": s["kind"], "title": quiz.data["title"], "rules": quiz.data["rules"],
                     "soundcheck": quiz.data.get("soundcheck"), "outro": quiz.data.get("outro"),
                     "background": quiz.data.get("background"),
@@ -518,6 +520,37 @@ class App:
 
 
 # --- HTTP ----------------------------------------------------------------------------
+
+def audio_window(file) -> tuple[int, int]:
+    """Bytefönstret [start, end) i en öppen MP3 utan inledande och avslutande taggar."""
+    start, end = 0, os.fstat(file.fileno()).st_size
+    head = file.read(10)
+    if head.startswith(b"ID3"):
+        if len(head) != 10 or any(b & 0x80 for b in head[6:10]):
+            return 0, 0
+        size = 0
+        for b in head[6:10]:
+            size = (size << 7) | b
+        start = 10 + size + (10 if head[5] & 0x10 else 0)
+        if start > end:
+            return 0, 0
+
+    if end - start >= 128:
+        file.seek(end - 128)
+        if file.read(3) == b"TAG":
+            end -= 128
+    if end - start >= 32:
+        file.seek(end - 32)
+        footer = file.read(32)
+        if footer.startswith(b"APETAGEX"):
+            size = int.from_bytes(footer[12:16], "little")  # Inkluderar sidfoten, men inte huvudet.
+            flags = int.from_bytes(footer[20:24], "little")
+            tag_start = end - size - (32 if flags & 0x80000000 else 0)
+            if size < 32 or tag_start < start:
+                return start, start
+            end = tag_start
+    return start, end
+
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
@@ -577,47 +610,52 @@ class BaseHandler(BaseHTTPRequestHandler):
         except ValueError:
             return None
 
-    def file(self, full, root, cache="no-cache", download_name=None):
+    def file(self, full, root, cache="no-cache", download_name=None, *, window=None):
         full = os.path.realpath(full)
         root = os.path.realpath(root)
         if not full.startswith(root + os.sep) or not os.path.isfile(full):
             return self.send(404, b"Hittades inte", "text/plain; charset=utf-8")
-        size = os.path.getsize(full)
         ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype == "application/javascript":
             ctype += "; charset=utf-8"
-        start, end, code = 0, size - 1, 200
-        rng = self.headers.get("Range")
-        if rng and size:
-            m = re.match(r"bytes=(\d*)-(\d*)$", rng.strip())
-            if m and (m.group(1) or m.group(2)):
-                if m.group(1):
-                    start = int(m.group(1))
-                    end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
-                else:
-                    start = max(0, size - int(m.group(2)))
-                if start > end or start >= size:
-                    return self.send(416, b"", headers={"Content-Range": f"bytes */{size}"})
-                code = 206
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(max(0, end - start + 1)))
-        self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", cache)
-        self.send_header("X-Content-Type-Options", "nosniff")
-        if download_name:
-            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(download_name)}")
-        if code == 206:
-            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-        self.end_headers()
-        if self.command == "HEAD" or not size:
-            return
-        with open(full, "rb") as f:
-            f.seek(start)
+        try:
+            file = open(full, "rb")
+        except OSError:
+            return self.send(404, b"Hittades inte", "text/plain; charset=utf-8")
+        with file:
+            offset, limit = window(file) if window is not None else (0, os.fstat(file.fileno()).st_size)
+            size = limit - offset
+            start, end, code = 0, size - 1, 200
+            rng = self.headers.get("Range")
+            if rng and (size or window is not None):
+                m = re.match(r"bytes=(\d*)-(\d*)$", rng.strip())
+                if m and (m.group(1) or m.group(2)):
+                    if m.group(1):
+                        start = int(m.group(1))
+                        end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+                    else:
+                        start = max(0, size - int(m.group(2)))
+                    if start > end or start >= size:
+                        return self.send(416, b"", headers={"Content-Range": f"bytes */{size}"})
+                    code = 206
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if download_name:
+                self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(download_name)}")
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.end_headers()
+            if self.command == "HEAD" or not size:
+                return
+            file.seek(offset + start)
             left = end - start + 1
             try:
                 while left > 0:
-                    chunk = f.read(min(256 * 1024, left))
+                    chunk = file.read(min(256 * 1024, left))
                     if not chunk:
                         break
                     self.wfile.write(chunk)
@@ -669,7 +707,8 @@ class BaseHandler(BaseHTTPRequestHandler):
                 hit = self.app.media_slot(int(r), int(q), slot, token) if self.player_room_ok() else None
             if not hit:
                 return self.erred(404, "Mediet finns inte.")
-            self.file(*hit, cache="private, max-age=3600")
+            window = audio_window if slot == "clip" and hit[0].lower().endswith(".mp3") else None
+            self.file(*hit, cache="private, max-age=3600", window=window)
             return True
         return None
 

@@ -79,7 +79,9 @@
 </style>
 </head>
 <body>
-<div class="bar"><div class="in">
+<div class="bar">
+<p class="session-notice hidden" id="sessionNotice" role="status">Du har loggats ut. <a href="/" target="_blank" rel="noopener">Logga in igen</a></p>
+<div class="in">
   <a class="btn ghost sm" href="/">← Bibliotek</a>
   <span class="ttl grow" id="barTitle"></span>
   <span class="pill status" id="status" title="Visa vad som saknas"></span>
@@ -87,7 +89,7 @@
   <button class="btn sm" id="testAll" title="Öppna storskärmen och prova quizet från början">▶ Testa</button>
 </div></div>
 
-<div class="wrap" style="padding-top:22px">
+<div class="wrap" id="editor" style="padding-top:22px">
   <div id="probs" class="hidden" style="margin-bottom:14px"></div>
 
   <div class="panel card">
@@ -109,6 +111,7 @@
 <div class="toast hidden" id="toast"></div>
 
 <script src="/static/ai.js"></script>
+<script src="/static/session.js"></script>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -128,8 +131,11 @@ const TYPES = {
 // --- Laddning och sparning -------------------------------------------------------
 async function load() {
   const r = await fetch("/api/admin/quiz?id=" + encodeURIComponent(ID), { cache: "no-store" });
+  if (!sessionAllows(r.status)) { $("#editor").classList.add("hidden"); return; }
   if (!r.ok) { document.body.innerHTML = `<div class="wrap"><h1 class="page display grad">Quizet finns inte</h1><p><a href="/">Till biblioteket</a></p></div>`; return; }
   const d = await r.json();
+  sessionRestored();
+  $("#editor").classList.remove("hidden");
   Q = d.quiz; MEDIA = new Set(d.media); PROBLEMS = d.problems;
   Q.rules = Q.rules || []; Q.rounds = Q.rounds || [];
   $("#title").value = Q.title || "";
@@ -145,18 +151,31 @@ function changed() {
   $("#save").classList.remove("bad");
   $("#barTitle").textContent = Q.title || "Namnlöst quiz";
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(save, 700);
+  if (!sessionExpired()) saveTimer = setTimeout(save, 700);
 }
 async function save() {
+  if (!Q) return;
   if (saving) { saveTimer = setTimeout(save, 300); return; }
+  clearTimeout(saveTimer);
+  saveTimer = null;
   saving = true; dirty = false;
   $("#save").textContent = "Sparar…";
   try {
     const r = await fetch("/api/admin/quiz/save", { method: "POST", headers: { "Content-Type": "application/json", "X-Musikquiz": "1" }, body: JSON.stringify({ id: ID, quiz: Q }) });
+    if (!sessionAllows(r.status)) {
+      dirty = true;
+      clearTimeout(saveTimer);
+      $("#save").textContent = "Osparade ändringar";
+      return;
+    }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "Kunde inte spara");
+    sessionRestored();
     PROBLEMS = d.problems || [];
-    if (!dirty) $("#save").textContent = "Sparat ✓";
+    if (!dirty) {
+      $("#save").textContent = "Sparat ✓";
+      $("#save").classList.remove("bad");
+    } else if (!saveTimer) saveTimer = setTimeout(save, 700);
     renderStatus();
     refreshSummaries();
   } catch (e) {
@@ -166,10 +185,19 @@ async function save() {
     saveTimer = setTimeout(save, 3000);
   } finally { saving = false; }
 }
+async function ping() {
+  const r = await fetch("/api/admin/ping", { cache: "no-store" });
+  if (sessionAllows(r.status) && r.ok && sessionExpired()) {
+    if (!Q) await load();
+    else if (dirty || saving) await save();
+    else sessionRestored();
+  }
+}
+window.addEventListener("focus", () => { if (sessionExpired()) ping().catch(() => {}); });
 window.addEventListener("beforeunload", (e) => { if (dirty || saving) { e.preventDefault(); e.returnValue = ""; } });
 document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); clearTimeout(saveTimer); save(); } });
 // Håller appen vid liv medan redigeraren är öppen.
-setInterval(() => fetch("/api/admin/ping").catch(() => {}), 60000);
+setInterval(() => ping().catch(() => {}), 60000);
 
 function renderStatus() {
   const s = $("#status");
@@ -292,6 +320,7 @@ function upload(file, el, done, fail) {
   xhr.upload.onprogress = (e) => { if (fill && e.lengthComputable) fill.style.width = (e.loaded / e.total * 100) + "%"; };
   xhr.onload = () => {
     if (bar) bar.classList.add("hidden");
+    if (!sessionAllows(xhr.status)) { fail && fail(); return; }
     let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
     if (xhr.status === 200 && d.name) { MEDIA.add(d.name); done(d.name); }
     else {
@@ -667,15 +696,20 @@ function aiWrong(ri) {
 
 // --- Testa på storskärmen -------------------------------------------------------------------
 async function testQuiz(ri, qi) {
+  if (!Q) return;
   clearTimeout(saveTimer);
   while (saving) await new Promise((r) => setTimeout(r, 100));
   await save();
+  if (sessionExpired()) return;
   if (PROBLEMS.length) { toast("Rätta det som saknas först – se listan överst.", true); showProblems(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-  const info = await (await fetch("/api/admin/info", { cache: "no-store" })).json();
+  const infoResponse = await fetch("/api/admin/info", { cache: "no-store" });
+  if (!sessionAllows(infoResponse.status)) return;
+  const info = await infoResponse.json();
   if (info.active && info.active !== ID && !confirm("Ett annat quiz pågår. Vill du avsluta det och testa det här? Svar och poäng i det pågående quizet sparas.")) return;
   if (info.active === ID && !confirm("Quizet pågår redan. En testkörning börjar om från början och tar bort anslutna lag. Fortsätta?")) return;
   const H = { "Content-Type": "application/json", "X-Musikquiz": "1" };
   const r = await fetch("/api/admin/start", { method: "POST", headers: H, body: JSON.stringify({ id: ID, resume: false }) });
+  if (!sessionAllows(r.status)) return;
   if (!r.ok) { const d = await r.json().catch(() => ({})); return toast(d.error || "Kunde inte starta.", true); }
   // Stegnummer: ljudtest, lobby, regler, rundor – sedan per runda: start, frågor, facit, svar, ställning.
   let step = 0;
@@ -684,12 +718,14 @@ async function testQuiz(ri, qi) {
     for (let i = 0; i < ri; i++) step += 3 + 2 * Q.rounds[i].questions.length;
     step += 1 + qi;
   }
-  await fetch("/api/host/action", { method: "POST", headers: H, body: JSON.stringify({ action: "goto", step }) });
+  const moved = await fetch("/api/host/action", { method: "POST", headers: H, body: JSON.stringify({ action: "goto", step }) });
+  if (!sessionAllows(moved.status)) return;
   window.open("/host", "musikquiz-host");
 }
 $("#testAll").onclick = () => testQuiz();
 
 $("#addRound").onclick = () => {
+  if (!Q) return;
   const prev = Q.rounds.at(-1);
   const type = prev ? prev.type : "trivia";
   Q.rounds.push({ title: "", type, instruction: TYPES[type].instr, questions: [] });

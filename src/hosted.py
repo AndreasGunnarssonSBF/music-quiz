@@ -351,8 +351,8 @@ class _HostedResponses:
             return self.err(404, "Hittades inte.")
         return self.err(code, "Ogiltig förfrågan.")
 
-    def file(self, full, root, cache="no-store", download_name=None):
-        return super().file(full, root, cache=cache, download_name=download_name)
+    def file(self, full, root, cache="no-store", download_name=None, *, window=None):
+        return super().file(full, root, cache=cache, download_name=download_name, window=window)
 
 
 class QuizmasterHandler(_HostedResponses, AdminHandler):
@@ -512,9 +512,9 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
         app = self.app
         return app.lib.import_zip(path, reserve=lambda staging, n: app.hub.reserve_import(app, staging, n))
 
-    def file(self, full, root, cache="no-cache", download_name=None):
+    def file(self, full, root, cache="no-cache", download_name=None, *, window=None):
         cache = "private" if urlparse(self.path).path.startswith(("/media/", "/qmedia/")) else "no-store"
-        return super().file(full, root, cache=cache, download_name=download_name)
+        return super().file(full, root, cache=cache, download_name=download_name, window=window)
 
     def address_string(self):
         return self.app.hub.workspace_id(self.app)[:8]

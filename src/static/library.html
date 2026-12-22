@@ -51,15 +51,23 @@
   .conninfo .addr { font-weight: 700; word-break: break-all; color: var(--text); }
   .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; user-select: none; }
   .switch input { width: 18px; height: 18px; accent-color: var(--pink); }
+  .account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; }
+  .account meter { width: 100px; }
   @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .welcome h2 { font-size: 32px; } }
 </style>
 </head>
 <body>
+<p class="session-notice hidden" id="sessionNotice" role="status">Du har loggats ut. <a href="/" target="_blank" rel="noopener">Logga in igen</a></p>
 <div class="wrap" id="app">
   <div class="topbar">
     <a class="logo display grad" href="/">Musikquiz</a>
     <span class="spacer"></span>
     <span class="pill" id="conn" title="Hur lagen ansluter"><span class="dot" id="cdot"></span><span id="ctext">…</span></span>
+    <div class="account hidden" id="account">
+      <span id="email"></span>
+      <span><meter id="usage" min="0" aria-label="Bibliotekets utrymme"></meter> <span id="quotaText"></span></span>
+      <a class="btn ghost sm" href="/oauth2/sign_out?rd=%2F">Logga ut</a>
+    </div>
     <a class="btn ghost sm" href="/hjalp">Hjälp</a>
     <button class="btn ghost sm" id="quit">Avsluta</button>
   </div>
@@ -90,7 +98,7 @@
   <div class="grid" id="list"></div>
 
   <div class="foot">
-    <span>Quizen sparas i <a href="#" id="folder"></a></span>
+    <span id="folderNote">Quizen sparas i <a href="#" id="folder"></a></span>
     <span class="grow"></span>
     <span>Dela ett quiz: <b>…</b> → Exportera, och skicka filen · </span><span id="ver"></span>
   </div>
@@ -100,6 +108,7 @@
 <div class="toast hidden" id="toast"></div>
 
 <script src="/static/ai.js"></script>
+<script src="/static/session.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -108,12 +117,14 @@ let INFO = null;
 
 async function api(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Musikquiz": "1" }, body: JSON.stringify(body || {}) });
+  if (!sessionAllows(r.status)) throw new Error("Du har loggats ut.");
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error || "Något gick fel."); e.data = d; throw e; }
   return d;
 }
 let toastTimer;
 function toast(msg, bad) {
+  if (sessionExpired()) return;
   const t = $("#toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : "");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), bad ? 6000 : 3000);
 }
@@ -139,10 +150,23 @@ function dialog(title, html, buttons, onOpen) {
 }
 const mb = (n) => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? Math.max(1, Math.round(n / 1e3)) + " kB" : "ingen media";
 
-async function load() {
+async function readInfo() {
   const r = await fetch("/api/admin/info", { cache: "no-store" });
-  INFO = await r.json();
-  render();
+  if (!sessionAllows(r.status) || !r.ok) return null;
+  const info = await r.json();
+  sessionRestored();
+  return info;
+}
+async function load() {
+  const info = await readInfo().catch(() => null);
+  if (info) { INFO = info; render(); }
+}
+function renderAccount() {
+  $("#email").textContent = `Inloggad som ${INFO.email}`;
+  const meter = $("#usage");
+  meter.max = INFO.quota;
+  meter.value = INFO.usage;
+  $("#quotaText").textContent = `${INFO.usage ? mb(INFO.usage) : "0 kB"} av ${mb(INFO.quota)}`;
 }
 
 // --- Anslutning: liten statusmarkering, detaljer i en dialog ------------------------------
@@ -189,7 +213,11 @@ function mainAction(q) {
   return `<button class="btn sm main" data-a="start">▶ Starta</button>`;
 }
 function render() {
-  renderConn();
+  const hosted = INFO.hosted === true;
+  for (const selector of ["#conn", "#quit", "#folderNote"]) $(selector).classList.toggle("hidden", hosted);
+  $("#account").classList.toggle("hidden", !hosted);
+  if (hosted) renderAccount();
+  else renderConn();
   $("#folder").textContent = INFO.folder;
   $("#ver").textContent = `Musikquiz ${INFO.version}`;
   // Guiden visas tills man stänger den eller skapar sitt första quiz.
@@ -202,7 +230,10 @@ function render() {
       <a class="btn sm" href="/host">Till storskärmen</a><button class="btn ghost sm" id="stop">Avsluta quizet</button>`;
     $("#stop").onclick = async () => {
       const ok = await dialog("Avsluta quizet?", "<p>Lagen kopplas bort. Svar och poäng sparas, så du kan fortsätta senare.</p>", [["Avbryt", false, "ghost"], ["Avsluta quizet", true]]);
-      if (ok) { await api("/api/admin/stop"); load(); }
+      if (ok) {
+        try { await api("/api/admin/stop"); load(); }
+        catch (e) { toast(e.message, true); }
+      }
     };
   }
 
@@ -252,12 +283,16 @@ async function more(q) {
   const v = await dialog(q.title, `<div class="menu">
       <button class="btn ghost sm" data-v="export">⬇ Exportera quizfil <span class="muted" style="font-weight:400">– för att dela</span></button>
       <button class="btn ghost sm" data-v="dup">⧉ Duplicera</button>
-      <button class="btn ghost sm" data-v="folder">📁 Visa mappen</button>
+      ${INFO.hosted ? "" : '<button class="btn ghost sm" data-v="folder">📁 Visa mappen</button>'}
       <button class="btn danger sm" data-v="del">🗑 Ta bort…</button></div>`,
     [["Stäng", null, "ghost"]],
     (d, close) => d.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => close(b.dataset.v)));
   try {
-    if (v === "export") { location.href = "/api/admin/export?id=" + encodeURIComponent(q.id); toast("Quizfilen hamnar i Hämtade filer."); }
+    if (v === "export") {
+      if (INFO.hosted && !await readInfo()) return;
+      location.href = "/api/admin/export?id=" + encodeURIComponent(q.id);
+      toast("Quizfilen hamnar i Hämtade filer.");
+    }
     if (v === "folder") await api("/api/admin/open-folder", { id: q.id });
     if (v === "dup") { await api("/api/admin/quiz/duplicate", { id: q.id }); toast("Kopian är skapad."); load(); }
     if (v === "del") {
@@ -345,6 +380,7 @@ async function importFile(f) {
         progress.textContent = status + (attempt ? " – försöker igen…" : "…");
         try {
           const r = await fetch(url, { method: "PUT", headers: { "X-Musikquiz": "1" }, body });
+          if (!sessionAllows(r.status)) return;
           const d = await r.json().catch(() => ({}));
           const received = part + 1 === parts ? !!d.id : d.nextPart === part + 1;
           if (received && (r.ok || (attempt && r.status === 409 && d.nextPart === part + 1))) break;
@@ -378,13 +414,15 @@ $("#quit").onclick = async () => {
 // Håll statusen aktuell (och appen vid liv) medan sidan är öppen.
 setInterval(async () => {
   try {
-    const r = await fetch("/api/admin/info", { cache: "no-store" });
-    const d = await r.json();
-    const changed = JSON.stringify([d.conn, d.active]) !== JSON.stringify([INFO.conn, INFO.active]);
+    const d = await readInfo();
+    if (!d) return;
+    const changed = !INFO || JSON.stringify([d.conn, d.active]) !== JSON.stringify([INFO.conn, INFO.active]);
     INFO = d;
     if (changed && !$("#dlg").open) render();
+    else if (INFO.hosted) renderAccount();
   } catch (e) {}
 }, 4000);
+window.addEventListener("focus", () => { if (sessionExpired()) load(); });
 load();
 </script>
 </body>

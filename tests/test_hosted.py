@@ -835,6 +835,130 @@ def bind_tests(root):
             os.environ["MUSIKQUIZ_BIND"] = "127.0.0.1"
 
 
+def interface_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    auth = {"X-Forwarded-Email": A}
+    with ports(hub) as (play, qm):
+        for path in ("/", "/edit?id=exempelquiz", "/host"):
+            s, page, _ = call(qm, "GET", path, headers=auth)
+            check(f"{path} har ett besked och en länk för ny inloggning", s == 200 and
+                  "Du har loggats ut.".encode() in page and
+                  b'href="/" target="_blank"' in page and b"Logga in igen" in page)
+
+        s, page, _ = call(qm, "GET", "/", headers=auth)
+        check("webbiblioteket har lagringsmätare, utloggning och export", s == 200 and
+              b"<meter" in page and b'/oauth2/sign_out?rd=%2F' in page and b"Exportera quizfil" in page)
+        s, page, _ = call(qm, "GET", "/hjalp", headers=auth)
+        check("hjälpen beskriver webbversionens filgräns och papperskorg", s == 200 and
+              all(word.encode() in page for word in ("stadskonto", "95 MB", "sju dagar")))
+        s, page, _ = call(play, "GET", "/")
+        check("spelsidans start har ett kodfält och leder bara till spelrum", s == 200 and
+              page.count(b"<input ") == page.count(b"<button ") == 1 and
+              b'location.assign("/r/"' in page and b"<a " not in page)
+
+
+def preload_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    lib = hub.app_for_email(A).lib
+    auth = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    qid = lib.create("Quiz med olika media")
+    quiz = {"title": "Quiz med olika media", "soundcheck": "test.wav", "background": "bakgrund.gif",
+            "outro": "slut.wav", "rounds": [
+                {"type": "image", "title": "Bilder", "questions": [
+                    {"questionImage": "fraga.png", "image": "facit.png", "options": ["A", "B"]},
+                    {"image": "bild.png", "options": ["C", "D"]}]},
+                {"type": "video", "title": "Låtar", "questions": [
+                    {"video": "lat.mp3", "answerImage": "facit.png", "options": ["A", "B"]},
+                    {"video": "lat.mp3", "answerImage": "omslag.png", "options": ["C", "D"]}]},
+                {"type": "trivia", "title": "Text", "questions": [
+                    {"q": "Fråga?", "images": ["bild.png", "bild-i-facit.png"], "options": ["A", "B"]}]}]}
+    lib.save(qid, quiz)
+    order = ["test.wav", "fraga.png", "bild.png", "facit.png", "bakgrund.gif", "lat.mp3", "omslag.png",
+             "bild-i-facit.png", "slut.wav"]
+    for size, name in enumerate(order + ["oanvand.png"], 1):
+        with open(os.path.join(lib.media_dir(qid), name), "wb") as f:
+            f.write(b"x" * size)
+
+    with ports(hub) as (_, qm):
+        call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, auth)
+        s, host, _ = call(qm, "GET", "/api/host/state", headers=auth)
+        names = [q["video"] for r in lib.load("exempelquiz")["rounds"] for q in r["questions"] if "video" in q]
+        listed = host.get("media", [])
+        check("värdläget listar media i ordning", s == 200 and
+              [m["name"] for m in listed] == names and sorted(names) == lib.media_files("exempelquiz") and
+              all(m["size"] > 0 for m in listed))
+
+        call(qm, "POST", "/api/admin/start", {"id": qid}, auth)
+        s, host, _ = call(qm, "GET", "/api/host/state", headers=auth)
+        listed = host.get("media", [])
+        check("ingen fil står två gånger", s == 200 and len(listed) == len(order) and
+              len({m["name"] for m in listed}) == len(order))
+        check("frågor kommer före facit och oanvända filer utelämnas", s == 200 and
+              listed == [{"name": name, "size": size} for size, name in enumerate(order, 1)])
+        with patch("library.media_list", side_effect=AssertionError("Listan ska återanvändas"), create=True):
+            s, repeated, _ = call(qm, "GET", "/api/host/state", headers=auth)
+        check("medialistan återanvänds i samma quiz", s == 200 and bool(listed) and repeated.get("media") == listed)
+
+
+def mp3_clip_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    lib = hub.app_for_email(A).lib
+    auth = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    qid = lib.create("Låt med taggar")
+    name = "prov.mp3"
+    title = b"Hemlig titel"
+
+    def syncsafe(n):
+        return bytes((n >> shift) & 127 for shift in (21, 14, 7, 0))
+
+    text = b"\x03" + title
+    id3_body = b"TIT2" + syncsafe(len(text)) + b"\x00\x00" + text + bytes(150)
+    id3 = b"ID3\x04\x00\x10" + syncsafe(len(id3_body))
+    id3_footer = b"3DI" + id3[3:]
+    audio = bytes.fromhex("fffb9064") + bytes(range(128))
+    id3v1 = b"TAG" + title.ljust(125, b"\x00")
+
+    def ape_record(flags):
+        return b"APETAGEX" + b"".join(n.to_bytes(4, "little") for n in (2000, len(item) + 32, 1, flags)) + bytes(8)
+
+    item = len(title).to_bytes(4, "little") + bytes(4) + b"Title\x00" + title
+    ape = ape_record(0xA0000000) + item + ape_record(0x80000000)
+    mp3 = id3 + id3_body + id3_footer + audio + ape + id3v1
+    lib.save(qid, {"title": "Låt med taggar", "rounds": [{"type": "video", "title": "Låtar", "questions": [
+        {"options": ["Rätt artist", "Fel artist"], "video": name}]}]})
+
+    with ports(hub) as (play, qm):
+        s, uploaded, _ = call(qm, "PUT", f"/api/admin/media?id={qid}&name={name}", mp3, auth)
+        check("MP3 med taggar laddas upp", s == 200 and uploaded.get("name") == name)
+        call(qm, "POST", "/api/admin/start", {"id": qid}, auth)
+        room = "/r/" + hub.app_for_email(A).code
+        token = call(play, "POST", room + "/api/join", {"name": "Lyssnarna"})[1]["token"]
+        clip = f"{room}/api/m/0-0-clip?token={token}"
+        video = f"{room}/api/m/0-0-video?token={token}"
+
+        def action(name, **args):
+            call(qm, "POST", "/api/host/action", {"action": name, **args}, auth)
+
+        action("phones", on=True)
+        action("goto", step=5)
+        s, data, h = call(play, "GET", clip)
+        check("MP3-klippet innehåller endast ljuddelen utan Range", s == 200 and data == audio and
+              title not in data and h.get("Content-Length") == str(len(audio)))
+        s, data, h = call(play, "GET", clip, headers={"Range": "bytes=0-9"})
+        check("Range 0–9 gäller ljudfönstret", s == 206 and data == audio[:10] and title not in data and
+              h.get("Content-Length") == "10" and h.get("Content-Range") == f"bytes 0-9/{len(audio)}")
+        s, data, h = call(play, "GET", clip, headers={"Range": "bytes=-64"})
+        check("Range från slutet kan inte läsa APEv2 eller ID3v1", s == 206 and data == audio[-64:] and
+              h.get("Content-Range") == f"bytes {len(audio) - 64}-{len(audio) - 1}/{len(audio)}")
+        s, _, h = call(play, "GET", clip, headers={"Range": f"bytes={len(audio)}-"})
+        check("Range utanför ljudfönstret ger 416", s == 416 and h.get("Content-Range") == f"bytes */{len(audio)}")
+        check("värdens MP3 behåller taggarna", call(qm, "GET", f"/media/{name}", headers=auth)[:2] == (200, mp3))
+        action("goto", step=7)
+        check("MP3 med taggar är låst före avslöjandet", call(play, "GET", video)[0] == 404)
+        action("reveal")
+        check("facit får hela MP3-filen efter avslöjandet", call(play, "GET", video)[:2] == (200, mp3))
+
+
 tmp = tempfile.mkdtemp(prefix="musikquiz-hosted-")
 try:
     hub_tests(os.path.join(tmp, "hub"))
@@ -852,6 +976,9 @@ try:
         quiz_quota_tests(os.path.join(tmp, "quiz-quota"))
         restore_review_tests(os.path.join(tmp, "restore-review"))
         code_limit_tests(os.path.join(tmp, "code-limit"))
+        interface_tests(os.path.join(tmp, "interface"))
+        preload_tests(os.path.join(tmp, "preload"))
+        mp3_clip_tests(os.path.join(tmp, "mp3"))
 finally:
     shutil.rmtree(tmp)
 

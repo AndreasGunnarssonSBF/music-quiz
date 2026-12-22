@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import time
@@ -398,6 +399,46 @@ def used_media(quiz):
                     out.add(q[key])
             out.update(x for x in (q.get("images") or []) if x)
     return {os.path.basename(str(x)) for x in out}
+
+
+def media_list(quiz: dict, media_dir: str) -> list[dict]:
+    """Befintliga filer i den ordning värdsidan använder dem."""
+    root = os.path.realpath(media_dir)
+    files = {}
+
+    def add(name):
+        if not name or name in files or name != os.path.basename(name):
+            return
+        path = os.path.realpath(os.path.join(root, name))
+        if not path.startswith(root + os.sep):
+            return
+        try:
+            info = os.stat(path)
+        except OSError:
+            return
+        if stat.S_ISREG(info.st_mode):
+            files[name] = {"name": name, "size": info.st_size}
+
+    add(quiz.get("soundcheck"))
+    for rnd in quiz.get("rounds") or []:
+        typ = rnd.get("type")
+        questions = rnd.get("questions") or []
+        for q in questions:
+            if typ == "video":
+                add(quiz.get("background"))
+                add(q.get("video"))
+            elif typ == "image":
+                add(q.get("questionImage") or q.get("image"))
+        for q in questions:
+            if typ == "video":
+                add(q.get("answerImage"))
+            elif typ == "image":
+                add(q.get("image") or q.get("questionImage"))
+            elif typ == "trivia":
+                for name in q.get("images") or []:
+                    add(name)
+    add(quiz.get("outro"))
+    return list(files.values())
 
 
 def cover_images(quiz, media_dir, n=4):
