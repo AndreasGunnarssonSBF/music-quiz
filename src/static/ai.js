@@ -1,5 +1,4 @@
-// AI-hjälp utan konto: appen skriver en instruktion som kopieras till Claude eller ChatGPT,
-// och AI:ns svar (JSON) klistras tillbaka. Ingen nyckel, ingen kostnad, inget skickas från appen.
+// AI-hjälp med en kopierbar instruktion och, i webbläget, förslag från stadens AI.
 (function () {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const TYPE_SV = { trivia: "textfrågor", video: "låtar", image: "skivomslag" };
@@ -8,10 +7,10 @@
   function quizPrompt(o) {
     const types = o.types.length ? o.types : ["trivia"];
     const plan = Array.from({ length: o.rounds }, (_, i) => types[i % types.length]);
-    return `Du är en erfaren quizmakare. Skapa ett musikquiz på svenska.
+    return `Skapa ett musikquiz på svenska för vuxna kollegor i Sverige. Välj frågor som ger olika personer i laget en chans att bidra.
 
 TEMA: ${o.theme}
-PUBLIK: ${o.audience || "vuxna kollegor på en fest, blandade åldrar"}
+PUBLIK: ${o.audience || "vuxna kollegor i Sverige, blandade åldrar och musikkunskaper"}
 SVÅRIGHETSGRAD: ${o.level}
 RUNDOR: ${o.rounds} st med ${o.perRound} frågor var, i den här ordningen: ${plan.map((t, i) => `runda ${i + 1} = ${TYPE_SV[t]}`).join(", ")}.
 ${o.extra ? `ÖNSKEMÅL: ${o.extra}\n` : ""}
@@ -21,11 +20,14 @@ Rundtyperna:
 - "image" (skivomslag): lagen ser ett skivomslag och ska gissa ARTISTEN. Välj kända album med igenkännbara omslag. Quizmastern lägger själv in bilden.
 
 Krav:
-- Fakta måste vara korrekta. Hitta inte på årtal, placeringar eller citat – välj hellre något du är säker på.
-- Varje fråga har exakt 3 felaktiga alternativ som är trovärdiga: samma genre, era och typ som rätt svar (artister mot artister, årtal mot årtal), aldrig skämtsvar, aldrig ett alternativ som också kan vara rätt.
-- Variera frågorna och undvik att samma artist förekommer flera gånger.
-- Rundorna ska ha korta, roliga namn.
-- "fact" är en kort, sann kuriositet (en–två meningar) som visas i facit.
+- Variera textfrågorna. Fråga till exempel ”Vem?”, ”Vilket år?”, ”Vilket land?”, ”Vilken av dessa är INTE …?” och ”Hur många?”. Använd både siffror och oväntad kuriosa.
+- Börja med den lättaste frågan i varje runda och höj svårigheten gradvis inom den valda nivån.
+- Blanda svensk och internationell musik när temat tillåter det. Sprid frågorna över flera artister.
+- Ge rundorna korta, lekfulla namn som passar innehållet.
+- Skriv exakt tre trovärdiga men säkert felaktiga alternativ per fråga. Använd samma slags svar, till exempel årtal nära det rätta eller artister från samma era. Bara ett alternativ får vara rätt.
+- Skriv en kort, överraskande och sann detalj i "fact" som ger något extra i facit. En eller två meningar räcker.
+- Citera aldrig låttexter. Undvik kränkande innehåll och frågor om privatliv.
+- Kontrollera varje faktum, byt hellre fråga än att gissa. Kontrollera också att facit är entydigt.
 
 Svara ENDAST med JSON i exakt det här formatet, i ett kodblock:
 \`\`\`json
@@ -112,13 +114,18 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
     return dlg;
   }
   /**
-   * open({ title, intro, formHtml, getPrompt(form) -> string, apply(json, form) -> Promise<string|void>, applyLabel })
+   * open({ title, intro, note, formHtml, getPrompt, apply, applyLabel, suggest })
    */
   function open(o) {
     const d = ensureDialog();
     d.innerHTML = `<button class="iconbtn ai-x" title="Stäng">✕</button>
       <h3>✨ ${esc(o.title)}</h3>
+      ${o.suggest ? `<button class="btn sm" data-a="suggest">Föreslå med stadens AI</button>
+      <p class="hint">Förslagen kommer från stadens egen AI-tjänst. Frågorna lämnar inte staden. Kontrollera förslagen – AI:n kan ta fel.</p>
+      <p class="hint" data-ai-status role="status"></p>
+      <h4>Eller använd Claude eller ChatGPT</h4>` : ""}
       ${o.intro ? `<p class="hint" style="margin-top:0">${o.intro}</p>` : ""}
+      ${o.note ? `<p class="hint">${esc(o.note)}</p>` : ""}
       <form class="ai-form" onsubmit="return false">${o.formHtml || ""}</form>
       <ol class="ai-steps">
         <li><b>Kopiera instruktionen</b>
@@ -126,7 +133,7 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
           <a class="btn ghost sm" href="https://claude.ai/new" target="_blank" rel="noopener">Öppna Claude</a>
           <a class="btn ghost sm" href="https://chatgpt.com/" target="_blank" rel="noopener">Öppna ChatGPT</a></div>
           <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Visa instruktionen</summary><textarea class="t ai-prompt" rows="8" readonly></textarea></details></li>
-        <li><b>Klistra in den</b> i en ny chatt hos Claude eller ChatGPT och vänta på svaret.</li>
+        <li><b>Klistra in den</b> i en ny chatt och vänta på svaret.</li>
         <li><b>Kopiera hela svaret</b> och klistra in det här:
           <textarea class="t ai-answer" rows="6" placeholder="Klistra in AI:ns svar här"></textarea>
           <p class="err ai-err"></p></li>
@@ -138,6 +145,29 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
     form.addEventListener("input", refresh);
     refresh();
     const err = d.querySelector(".ai-err");
+    const suggest = d.querySelector('[data-a="suggest"]');
+    if (suggest) {
+      const status = d.querySelector("[data-ai-status]");
+      suggest.onclick = async () => {
+        const isCurrent = () => d.open && suggest.isConnected;
+        status.textContent = "";
+        status.classList.remove("err");
+        suggest.disabled = true;
+        suggest.textContent = "Hämtar förslag…";
+        try {
+          const message = await o.suggest(isCurrent);
+          if (isCurrent()) status.textContent = message;
+        } catch (e) {
+          if (isCurrent()) {
+            status.classList.add("err");
+            status.textContent = e.message;
+          }
+        } finally {
+          suggest.disabled = false;
+          suggest.textContent = "Föreslå med stadens AI";
+        }
+      };
+    }
     d.querySelector(".ai-x").onclick = () => d.close();
     d.querySelector('[data-a="close"]').onclick = () => d.close();
     d.querySelector('[data-a="copy"]').onclick = async (e) => {
@@ -160,7 +190,7 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
       finally { e.target.disabled = false; }
     };
     d.showModal();
-    const first = form.querySelector("input, textarea");
+    const first = suggest || form.querySelector("input, textarea");
     if (first) first.focus();
   }
 

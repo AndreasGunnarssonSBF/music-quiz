@@ -1,3 +1,5 @@
+> **Du behöver inte installera något:** öppna [quiz.sbfgid.se](https://quiz.sbfgid.se) och logga in med ditt stadskonto ([kom igång](kom-igang.md)). Appen på den här sidan är till för den som vill köra quizet utan internet.
+
 # Installera Musikquiz
 
 Det tar ett par minuter, och bara första gången. Appen är inte signerad hos Apple eller Microsoft, därför varnar datorn. Det är normalt för små gratisappar.

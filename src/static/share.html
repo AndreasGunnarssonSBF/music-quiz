@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delat quiz – Musikquiz</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<p class="session-notice hidden" id="sessionNotice" role="status">Du har loggats ut. <a href="/" target="_blank" rel="noopener">Logga in igen</a></p>
+<main class="wrap">
+  <div class="topbar"><a class="logo display grad" href="/">Musikquiz</a></div>
+  <section class="card panel">
+    <h1 class="page display grad" id="title">Delat quiz</h1>
+    <p class="lead" id="questions"></p>
+    <p class="hint" id="status" role="status">Hämtar quizet…</p>
+    <div class="row">
+      <button class="btn hidden" type="button" id="accept" disabled>Lägg till i mitt bibliotek</button>
+      <a class="btn ghost" href="/">Till biblioteket</a>
+    </div>
+  </section>
+</main>
+<script src="/static/session.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const token = location.pathname.slice("/dela/".length);
+const notice = $("#status");
+const accept = $("#accept");
+
+async function request(path, options) {
+  const response = await fetch(path, { cache: "no-store", ...options });
+  if (!sessionAllows(response.status)) throw new Error("Logga in igen för att ta emot quizet.");
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Något gick fel.");
+  sessionRestored();
+  return data;
+}
+
+async function preview() {
+  try {
+    const quiz = await request("/api/admin/share?token=" + encodeURIComponent(token));
+    $("#title").textContent = quiz.title;
+    $("#questions").textContent = `${quiz.questions} ${quiz.questions === 1 ? "fråga" : "frågor"}`;
+    notice.textContent = "";
+    accept.classList.remove("hidden");
+    accept.disabled = false;
+  } catch (e) {
+    notice.textContent = e.message;
+  }
+}
+
+accept.onclick = async () => {
+  accept.disabled = true;
+  notice.textContent = "Kopierar quizet…";
+  try {
+    await request("/api/admin/share/accept", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Musikquiz": "1" },
+      body: JSON.stringify({ token })
+    });
+    location.assign("/");
+  } catch (e) {
+    notice.textContent = e.message;
+    accept.disabled = false;
+  }
+};
+preview();
+</script>
+</body>
+</html>

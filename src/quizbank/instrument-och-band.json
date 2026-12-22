@@ -1,0 +1,59 @@
+{
+  "title": "Instrument, band och musikerroller",
+  "description": "Vem spelade vad, vilket instrument är vilket och vilka legender byggde sina egna gitarrer? Ett quiz för alla som tittar på hela bandet.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Vem spelade vad?",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket instrument spelade Ringo Starr i The Beatles?", "options": ["Trummor", "Elbas", "Kompgitarr", "Piano"], "fact": "Ringo Starr ersatte Pete Best som Beatles trummis i augusti 1962." },
+        { "q": "Vilket instrument spelade Benny Andersson främst i ABBA?", "options": ["Piano och klaviatur", "Elgitarr", "Elbas", "Trummor"], "fact": "Benny spelar också dragspel och leder sedan 2001 Benny Anderssons orkester, BAO, med rötter i svensk folkmusik." },
+        { "q": "Vilket instrument spelade Sting, förutom att sjunga, i The Police?", "options": ["Elbas", "Elgitarr", "Saxofon", "Trummor"], "fact": "Sting heter egentligen Gordon Sumner. Smeknamnet kom från en bandledare som tyckte att hans svart- och gulrandiga tröja fick honom att likna en geting." },
+        { "q": "Vem spelade bas i Queen?", "options": ["John Deacon", "Brian May", "Roger Taylor", "Freddie Mercury"], "fact": "John Deacon skrev själv Another One Bites the Dust från 1980, som blev etta på Billboard Hot 100 i USA." },
+        { "q": "Vilket instrument spelar Flea i Red Hot Chili Peppers?", "options": ["Elbas", "Elgitarr", "Trummor", "Keyboard"], "fact": "Flea heter egentligen Michael Balzary och föddes 1962 i Melbourne i Australien." },
+        { "q": "Dave Grohl leder Foo Fighters. Vilket instrument spelade han i Nirvana?", "options": ["Trummor", "Elbas", "Elgitarr", "Keyboard"], "fact": "På Foo Fighters första album från 1995 spelade Grohl i stort sett alla instrument själv." }
+      ]
+    },
+    {
+      "title": "Strängar, tangenter och antenner",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Hur många strängar har en vanlig gitarr?", "options": ["6", "4", "5", "7"], "fact": "En elbas har oftast fyra strängar, medan en tolvsträngad gitarr har sex par strängar." },
+        { "q": "Hur många strängar har en vanlig ukulele?", "options": ["4", "6", "5", "3"], "fact": "Ukulelen har portugisiskt ursprung men blev populär på Hawaii under 1800-talet." },
+        { "q": "Vilken instrumentgrupp räknas saxofonen till, trots att den oftast är gjord av mässing?", "options": ["Träblåsinstrument", "Bleckblåsinstrument", "Stråkinstrument", "Slagverk"], "fact": "Belgaren Adolphe Sax patenterade saxofonen 1846. Den räknas som träblås eftersom tonen skapas med ett rörblad." },
+        { "q": "Vilket svenskt folkmusikinstrument spelas med stråke och har tangenter som trycker mot strängarna?", "options": ["Nyckelharpa", "Hardingfela", "Kantele", "Säckpipa"], "fact": "Hardingfelan brukar kallas Norges nationalinstrument och kantelen Finlands." },
+        { "q": "Hur många strängar har en vanlig konsertharpa?", "options": ["47", "24", "36", "60"], "fact": "Konsertharpan har sju pedaler, en för varje ton i skalan, så att den kan spela i alla tonarter." },
+        { "q": "Vilket elektroniskt instrument spelas utan att musikern rör vid det?", "options": ["Theremin", "Mellotron", "Moog-synt", "Hammondorgel"], "fact": "Ryssen Lev Termen patenterade thereminen 1928. Händerna styr tonhöjd och volym med hjälp av två metallantenner." }
+      ]
+    },
+    {
+      "title": "Bandkemi",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken duo bestod av Per Gessle och Marie Fredriksson?", "options": ["Roxette", "Gyllene Tider", "Secret Service", "Ratata"], "fact": "Innan Roxette spelade Per Gessle i Gyllene Tider, och Marie Fredriksson hade gjort egna soloalbum." },
+        { "q": "Vem var sångare och låtskrivare i Kent?", "options": ["Joakim Berg", "Martin Sköld", "Håkan Hellström", "Pelle Almqvist"], "fact": "Kent bildades i Eskilstuna 1990. Martin Sköld spelade bas i bandet." },
+        { "q": "Vem började som trummis i Genesis och tog över som sångare 1975?", "options": ["Phil Collins", "Peter Gabriel", "Mike Rutherford", "Sting"], "fact": "Collins tog över efter Peter Gabriel, och bandet gav ut A Trick of the Tail 1976 som en kvartett." },
+        { "q": "Vem spelade gitarr på Europes album The Final Countdown från 1986?", "options": ["John Norum", "Kee Marcello", "Yngwie Malmsteen", "Ian Haugland"], "fact": "Norum lämnade bandet hösten 1986, mitt i framgången, och ersattes av Kee Marcello från Easy Action." },
+        { "q": "Vilken gitarrist spelade i både The Yardbirds och Cream?", "options": ["Eric Clapton", "Jimmy Page", "Jeff Beck", "Keith Richards"], "fact": "Cream var en trio som bildades i London 1966, med Jack Bruce på bas och Ginger Baker på trummor." },
+        { "q": "Vilken trummis spelar solot i Led Zeppelins instrumentala låt Moby Dick?", "options": ["John Bonham", "Keith Moon", "Ginger Baker", "Charlie Watts"], "fact": "Låten finns på Led Zeppelin II från 1969. Live kunde trumsolot bli upp emot 30 minuter långt." }
+      ]
+    },
+    {
+      "title": "Legendariska instrument",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vad kallade B.B. King sina gitarrer?", "options": ["Lucille", "Blackie", "Trigger", "Frankenstrat"], "fact": "Namnet kommer från en kvinna som två män slogs om på ett dansställe i Arkansas 1949, ett bråk som orsakade en brand." },
+        { "q": "Vilket instrument spelade Clarence Clemons i Bruce Springsteens E Street Band?", "options": ["Saxofon", "Trumpet", "Hammondorgel", "Trummor"], "fact": "Clemons kallades The Big Man och spelade i bandet från 1972 till sin död 2011. Hans solo i Jungleland är ett av de mest kända." },
+        { "q": "Vilken gitarrist byggde sin berömda gitarr Red Special tillsammans med sin pappa?", "options": ["Brian May", "Eric Clapton", "Jimmy Page", "Mark Knopfler"], "fact": "De började bygga den 1963, eftersom han inte hade råd med en Fender eller en Gibson." },
+        { "q": "Vilken gitarrist spelade med fiolstråke i Led Zeppelins Dazed and Confused?", "options": ["Jimmy Page", "Jeff Beck", "Ritchie Blackmore", "Eric Clapton"], "fact": "Page var inte först med tricket. Eddie Phillips i The Creation använde stråke redan 1966 i låten Making Time." },
+        { "q": "Vilket instrument spelade Jan Johansson på skivan Jazz på svenska från 1964?", "options": ["Piano", "Saxofon", "Trumpet", "Vibrafon"], "fact": "Georg Riedel spelade kontrabas. Skivan med svenska folkvisor blev den mest sålda svenska jazzskivan någonsin." },
+        { "q": "Vem spelade gitarrsolot på Michael Jacksons Beat It?", "options": ["Eddie Van Halen", "Slash", "Brian May", "Jimmy Page"], "fact": "Michaels bror Tito Jackson hade först spelat in ett solo, men det ströks när Van Halen kallades in." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "title": "Musik på 80-talet",
+  "description": "Axelvaddar, syntar och Melodifestivalen – ett lättsamt quiz om Roxette, Madonna, Live Aid och hela det glada 80-talet.",
+  "level": "Lätt",
+  "rounds": [
+    {
+      "title": "Svenska 80-talshjältar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem bildade Roxette tillsammans med Per Gessle?", "options": ["Marie Fredriksson", "Carola", "Lisa Nilsson", "Agnetha Fältskog"], "fact": "\"The Look\" gick upp som etta i USA 1989. Det blev den första av Roxettes fyra ettor där." },
+        { "q": "Vilket svenskt band fick en världshit 1986 med \"The Final Countdown\"?", "options": ["Europe", "Roxette", "Gyllene Tider", "Imperiet"], "fact": "Joey Tempest byggde låten på ett keyboardriff han skrivit i början av 80-talet. Den blev bandets enda etta i Storbritannien." },
+        { "q": "Vilken popgrupp slog igenom 1981 med \"Vill ha dej\"?", "options": ["Freestyle", "Noice", "Ratata", "Lustans Lakejer"], "fact": "Singeln blev etta i Sverige och sålde i över 300 000 exemplar. Christer Sandelin, en av låtskrivarna, sjöng och spelade bas i gruppen." },
+        { "q": "Med vilken låt vann 16-åriga Carola Melodifestivalen 1983?", "options": ["Främling", "Fångad av en stormvind", "Evighet", "Diggi-Loo Diggi-Ley"], "fact": "Låten skrevs av Lasse Holm och Monica Forsberg. I Eurovision i München kom Carola trea." },
+        { "q": "Från vilken stad kommer Gyllene Tider?", "options": ["Halmstad", "Göteborg", "Helsingborg", "Växjö"], "fact": "\"Sommartider\" släpptes den 18 juni 1982 och har blivit bandets signaturlåt. Per Gessle skrev den." },
+        { "q": "Vem var sångare i rockbandet Imperiet?", "options": ["Joakim Thåström", "Ulf Lundell", "Peter LeMarc", "Per Gessle"], "fact": "Imperiet växte fram ur Ebba Gröns sidoprojekt Rymdimperiet och fick sitt kortare namn när Ebba Grön lades ner 1983." }
+      ]
+    },
+    {
+      "title": "Popkungar och popdrottningar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem gjorde albumet Thriller från 1982?", "options": ["Michael Jackson", "Prince", "Lionel Richie", "Stevie Wonder"], "fact": "I början av 1984 hade Thriller sålt över 30 miljoner exemplar och blivit världens mest sålda album." },
+        { "q": "Vem sjöng \"Like a Virgin\" i brudklänning på den allra första MTV-galan 1984?", "options": ["Madonna", "Cyndi Lauper", "Whitney Houston", "Kim Wilde"], "fact": "Hon gjorde entré från en drygt fem meter (17 fot) hög bröllopstårta. När hon tappade en sko låtsades hon att det var meningen och rullade runt på golvet." },
+        { "q": "Vad hette Princes film och album från 1984?", "options": ["Purple Rain", "Footloose", "Flashdance", "Fame"], "fact": "Prince fick en Oscar för filmens musik. Det blev hans enda Oscar." },
+        { "q": "Vilken artist fick sju raka ettor på Billboards singellista mellan 1985 och 1988?", "options": ["Whitney Houston", "Madonna", "Janet Jackson", "Tina Turner"], "fact": "Hon slog därmed rekordet på sex raka ettor, som Beatles och Bee Gees delade." },
+        { "q": "Vilket dansmoment visade Michael Jackson för första gången i tv 1983, när han sjöng \"Billie Jean\"?", "options": ["Moonwalk", "Robotdans", "Twist", "Running man"], "fact": "Det hände i tv-showen Motown 25. \"Billie Jean\" var den enda låten i showen som inte hade getts ut på Motown." },
+        { "q": "Vilket album blev Tina Turners stora comeback 1984?", "options": ["Private Dancer", "Bad", "Faith", "True Blue"], "fact": "Låten \"What's Love Got to Do with It\" från albumet vann Grammy för årets inspelning 1985." }
+      ]
+    },
+    {
+      "title": "Brittiskt, norskt och på MTV",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket år hölls välgörenhetskonserten Live Aid?", "options": ["1985", "1984", "1987", "1989"], "fact": "Konserten pågick samtidigt i London och Philadelphia. Phil Collins tog Concorde över Atlanten och spelade på båda ställena." },
+        { "q": "Vem organiserade Live Aid tillsammans med Midge Ure?", "options": ["Bob Geldof", "Bono", "Sting", "Phil Collins"], "fact": "Året innan hade de två skrivit \"Do They Know It's Christmas?\" till Band Aid." },
+        { "q": "Vem var George Michaels partner i Wham!?", "options": ["Andrew Ridgeley", "Simon Le Bon", "Boy George", "Tony Hadley"], "fact": "\"Last Christmas\" från 1984 nådde förstaplatsen i Storbritannien först den 1 januari 2021, 36 år efter att den släpptes." },
+        { "q": "Från vilket land kommer a-ha, som gjorde \"Take On Me\"?", "options": ["Norge", "Sverige", "Danmark", "Finland"], "fact": "Den tecknade blyertsvideon gick varm på MTV och tog låten till förstaplatsen i USA i oktober 1985." },
+        { "q": "I vilket band var Sting sångare och basist?", "options": ["The Police", "Duran Duran", "Dire Straits", "Simple Minds"], "fact": "\"Every Breath You Take\" från 1983 blev etta i både Storbritannien och USA." },
+        { "q": "Vilken musikvideo var den första som visades när MTV startade 1981?", "options": ["Video Killed the Radio Star", "Thriller", "Take On Me", "Money for Nothing"], "fact": "Låten gjordes av The Buggles. När MTV Europe startade 1987 var den första videon Dire Straits \"Money for Nothing\"." }
+      ]
+    },
+    {
+      "title": "Melodifestival och arenarock",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Hur många gånger vann Sverige Eurovision under 1980-talet?", "options": ["1", "0", "2", "3"], "fact": "Det var bara Herreys 1984. Nästa svenska seger kom 1991 med Carola och \"Fångad av en stormvind\"." },
+        { "q": "Från vilken delstat i USA kommer Bon Jovi?", "options": ["New Jersey", "Kalifornien", "Texas", "Florida"], "fact": "Albumet Slippery When Wet från 1986, med \"Livin' on a Prayer\", låg åtta veckor som etta på Billboards albumlista." },
+        { "q": "Vilket Bruce Springsteen-album från 1984 gav hela sju topp 10-singlar i USA?", "options": ["Born in the U.S.A.", "Born to Run", "The River", "Nebraska"], "fact": "Det tangerade rekordet som Michael Jacksons Thriller hade satt. Albumet blev det mest sålda i USA 1985." },
+        { "q": "Vem sjöng \"Girls Just Want to Have Fun\" 1983?", "options": ["Cyndi Lauper", "Madonna", "Kim Wilde", "Pat Benatar"], "fact": "Låten skrevs av Robert Hazard, som spelade in en demo redan 1979. Lauper ändrade texten när hon gjorde den till sin." },
+        { "q": "Vilket band släppte Brothers in Arms 1985, det första albumet som sålde en miljon exemplar på cd?", "options": ["Dire Straits", "The Police", "U2", "Simple Minds"], "fact": "Albumet var ett av de första som spelades in, mixades och gavs ut helt digitalt." },
+        { "q": "Vilken svensk melodifestivalvinnare fick byta namn till \"Boogaloo\" i Eurovision 1987, eftersom texten nämnde varumärken?", "options": ["Fyra Bugg & en Coca Cola", "Bra vibrationer", "Främling", "Diggi-Loo Diggi-Ley"], "fact": "Låten toppade Svensktoppen i sex veckor våren 1987. Efter Eurovision i Bryssel gick Lotta Engberg tillbaka till originaltexten." }
+      ]
+    }
+  ]
+}

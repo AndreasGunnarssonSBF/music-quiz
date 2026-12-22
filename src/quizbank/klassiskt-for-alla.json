@@ -1,0 +1,155 @@
+{
+  "title": "Klassisk musik för alla",
+  "description": "Kompositörer, kända verk, klassiskt på film och orkesterns hemligheter. Inga förkunskaper krävs, bara nyfikenhet.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Vem skrev mästerverket?",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem komponerade De fyra årstiderna?",
+          "options": ["Antonio Vivaldi", "Johann Sebastian Bach", "Georg Friedrich Händel", "Wolfgang Amadeus Mozart"],
+          "fact": "Konserterna gavs ut i Amsterdam 1725. Till varje årstid hörde en sonett som beskriver vad musiken skildrar."
+        },
+        {
+          "q": "Vem komponerade Månskenssonaten?",
+          "options": ["Ludwig van Beethoven", "Frédéric Chopin", "Franz Schubert", "Johannes Brahms"],
+          "fact": "Namnet kommer inte från Beethoven. Det växte fram efter att poeten Ludwig Rellstab jämfört musiken med månsken över Vierwaldstättersjön."
+        },
+        {
+          "q": "Vem komponerade Boléro?",
+          "options": ["Maurice Ravel", "Claude Debussy", "Erik Satie", "Camille Saint-Saëns"],
+          "fact": "Verket beställdes av dansaren Ida Rubinstein och hade premiär som balett på Parisoperan i november 1928."
+        },
+        {
+          "q": "Vilken av dessa operor är INTE skriven av Mozart?",
+          "options": ["Carmen", "Trollflöjten", "Don Giovanni", "Figaros bröllop"],
+          "fact": "Carmen skrevs av Georges Bizet. Den chockade publiken vid premiären i Paris i mars 1875."
+        },
+        {
+          "q": "Vem komponerade ”I Bergakungens sal”?",
+          "options": ["Edvard Grieg", "Jean Sibelius", "Carl Nielsen", "Hugo Alfvén"],
+          "fact": "Grieg skrev musiken 1875 till Henrik Ibsens pjäs Peer Gynt."
+        },
+        {
+          "q": "Vem komponerade Midsommarvaka, Svensk rapsodi nr 1?",
+          "options": ["Hugo Alfvén", "Wilhelm Stenhammar", "Franz Berwald", "Wilhelm Peterson-Berger"],
+          "fact": "Det mesta skrev han sommaren 1903, under en vistelse i konstnärskolonin i Skagen i Danmark."
+        }
+      ]
+    },
+    {
+      "title": "Kompositörernas värld",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "I vilken stad föddes Wolfgang Amadeus Mozart?",
+          "options": ["Salzburg", "Wien", "München", "Prag"],
+          "fact": "Han föddes den 27 januari 1756 på Getreidegasse 9. Redan som barn turnerade han i Europa med sin syster Nannerl."
+        },
+        {
+          "q": "För vilket instrument skrev Frédéric Chopin nästan all sin musik?",
+          "options": ["Piano", "Violin", "Cello", "Orgel"],
+          "fact": "Chopin lämnade Polen som 20-åring och slog sig ner i Paris, där han försörjde sig på sina verk och som pianolärare."
+        },
+        {
+          "q": "I vilken stad var Johann Sebastian Bach kantor vid Thomaskyrkan från 1723?",
+          "options": ["Leipzig", "Dresden", "Berlin", "Hamburg"],
+          "fact": "Han hade tjänsten som Thomaskantor från 1723 till 1750 och är den mest kända av alla som haft den."
+        },
+        {
+          "q": "I vilken stad uruppfördes Händels oratorium Messias 1742?",
+          "options": ["Dublin", "London", "Hamburg", "Edinburgh"],
+          "fact": "Uruppförandet ägde rum den 13 april 1742. London fick höra verket först ett år senare."
+        },
+        {
+          "q": "Vad gav Haydns symfoni nr 94 smeknamnet ”Surprise”?",
+          "options": ["Ett plötsligt starkt ackord i en lugn sats", "Att den slutar mitt i en takt", "Att musikerna går av scenen en i taget", "Att den spelades för kungen utan förvarning"],
+          "fact": "Smeknamnet kom inte från Haydn själv. I hans symfoni nr 45 är det i stället musikerna som släcker sina ljus och går av scenen en efter en."
+        },
+        {
+          "q": "Vilket smeknamn fick Antonio Vivaldi?",
+          "options": ["Den röde prästen", "Den blinde mästaren", "Venedigs ängel", "Den gyllene fiolen"],
+          "fact": "Han prästvigdes 1703 och hade rött hår. Mycket av hans musik skrevs för flickorna på barnhemmet Ospedale della Pietà i Venedig."
+        }
+      ]
+    },
+    {
+      "title": "Klassiskt på bioduken",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken Beethovensymfoni innehåller ”Ode till glädjen”, som i dag är Europahymnen?",
+          "options": ["Nummer 9", "Nummer 5", "Nummer 3", "Nummer 7"],
+          "fact": "Texten bygger på en dikt av Friedrich Schiller. Som Europahymn spelas melodin utan ord."
+        },
+        {
+          "q": "Vem komponerade Valkyrieritten?",
+          "options": ["Richard Wagner", "Giuseppe Verdi", "Richard Strauss", "Gustav Mahler"],
+          "fact": "I filmen Apocalypse Now (1979) anfaller helikoptrar en by medan Valkyrieritten spelas i högtalare."
+        },
+        {
+          "q": "Vilken film gjorde inledningen till Also sprach Zarathustra världsberömd?",
+          "options": ["2001 – ett rymdäventyr", "Star Wars", "Apocalypse Now", "Jurassic Park"],
+          "fact": "Richard Strauss skrev verket 1896, inspirerat av Nietzsches bok med samma namn. Inledningen heter Soluppgång."
+        },
+        {
+          "q": "Vem komponerade ”O Fortuna”?",
+          "options": ["Carl Orff", "Richard Wagner", "Gustav Holst", "Giuseppe Verdi"],
+          "fact": "Den inleder och avslutar Carmina Burana från 1937. Texterna kommer från en medeltida handskrift som hittades i klostret Benediktbeuern."
+        },
+        {
+          "q": "Från vilken opera kommer ”Nessun dorma”?",
+          "options": ["Turandot", "La Bohème", "Tosca", "Madama Butterfly"],
+          "fact": "Luciano Pavarotti gjorde arian känd långt utanför operavärlden när han sjöng den kring fotbolls-VM 1990."
+        },
+        {
+          "q": "Mendelssohns bröllopsmarsch skrevs ursprungligen till vilken pjäs?",
+          "options": ["En midsommarnattsdröm", "Romeo och Julia", "Stormen", "Trettondagsafton"],
+          "fact": "Den blev populär på bröllop efter att den brittiska prinsessan Victoria valde den till sitt bröllop 1858."
+        }
+      ]
+    },
+    {
+      "title": "Orkesterns hemligheter",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Hur många strängar har en vanlig fiol?",
+          "options": ["4", "5", "6", "3"],
+          "fact": "Strängarna stäms i kvinter: G, D, A och E."
+        },
+        {
+          "q": "Vilket instrument spelar fågeln i Prokofjevs Peter och vargen?",
+          "options": ["Flöjt", "Oboe", "Klarinett", "Fagott"],
+          "fact": "Varje figur har ett eget instrument: ankan är en oboe och katten en klarinett. Verket skrevs 1936 för en barnteater i Moskva."
+        },
+        {
+          "q": "Ordet piano kommer från pianoforte. Vad betyder det?",
+          "options": ["Svagt och starkt", "Snabbt och långsamt", "Högt och lågt", "Ljust och mörkt"],
+          "fact": "Pianot uppfanns av italienaren Bartolomeo Cristofori, som arbetade för fursten Ferdinando de' Medici."
+        },
+        {
+          "q": "Vilket instrument ger traditionellt tonen A när orkestern stämmer?",
+          "options": ["Oboe", "Violin", "Flöjt", "Klarinett"],
+          "fact": "Oboens ton är säker och klangen så genomträngande att alla i orkestern hör den tydligt."
+        },
+        {
+          "q": "I vilken italiensk stad byggde Antonio Stradivari sina berömda fioler?",
+          "options": ["Cremona", "Florens", "Venedig", "Neapel"],
+          "fact": "Hans äldsta bevarade fiol är från 1666. Många av hans etiketter har ordet Cremonensis, ”från Cremona”."
+        },
+        {
+          "q": "Hur många tangenter har ett vanligt modernt piano?",
+          "options": ["88", "76", "92", "85"],
+          "fact": "Några tillverkare, bland andra Bösendorfer, har byggt instrument med fler tangenter än så."
+        }
+      ]
+    }
+  ]
+}

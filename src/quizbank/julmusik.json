@@ -1,0 +1,155 @@
+{
+  "title": "Julmusik",
+  "description": "Från Stilla natt till Mariah Carey: svenska och internationella julklassiker, julettor och kuriosa kring granen.",
+  "level": "Lätt",
+  "rounds": [
+    {
+      "title": "Julens stora hits",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem sjunger ”All I Want for Christmas Is You”?",
+          "options": ["Mariah Carey", "Whitney Houston", "Céline Dion", "Christina Aguilera"],
+          "fact": "Låten släpptes hösten 1994 som första singel från hennes julalbum Merry Christmas."
+        },
+        {
+          "q": "Vilken grupp gjorde ”Last Christmas”?",
+          "options": ["Wham!", "Duran Duran", "Spandau Ballet", "Culture Club"],
+          "fact": "George Michael skrev låten. Vid släppet 1984 stoppades den på andraplatsen i Storbritannien av Band Aid, där han själv också sjöng."
+        },
+        {
+          "q": "Vem skrev och spelade in ”Feliz Navidad” 1970?",
+          "options": ["José Feliciano", "Julio Iglesias", "Ricky Martin", "Enrique Iglesias"],
+          "fact": "Feliciano kommer från Puerto Rico. Låten blandar en spansk julhälsning med engelsk text."
+        },
+        {
+          "q": "Vem sjöng originalet av ”Jingle Bell Rock” 1957?",
+          "options": ["Bobby Helms", "Elvis Presley", "Chuck Berry", "Buddy Holly"],
+          "fact": "Låten skrevs av Joe Beal och Jim Boothe och spelades in i Nashville i oktober 1957."
+        },
+        {
+          "q": "Vem sjunger julhiten ”Santa Tell Me” från 2014?",
+          "options": ["Ariana Grande", "Taylor Swift", "Selena Gomez", "Kelly Clarkson"],
+          "fact": "Hon framförde den första gången på konserten A Very Grammy Christmas i Los Angeles i november 2014."
+        },
+        {
+          "q": "Vem skrev ”Do They Know It's Christmas?” tillsammans med Midge Ure och startade Band Aid?",
+          "options": ["Bob Geldof", "Bono", "Sting", "Phil Collins"],
+          "fact": "Låten skrevs 1984 och samlade in 8 miljoner pund till Etiopien på ett år, långt mer än Geldof hade hoppats."
+        }
+      ]
+    },
+    {
+      "title": "God jul på svenska",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilket band gjorde jullåten ”Tänd ett ljus” 1987?",
+          "options": ["Triad", "Gyllene Tider", "Wilmer X", "Noice"],
+          "fact": "Låten skrevs av Niklas Strömstedt och Lasse Lindbom. Enligt Stim hade den i december 2019 i flera år varit den mest spelade svenska jullåten."
+        },
+        {
+          "q": "Vem skrev ”Nu tändas tusen juleljus”?",
+          "options": ["Emmy Köhler", "Alice Tegnér", "Elsa Beskow", "Zacharias Topelius"],
+          "fact": "Hon skrev både text och melodi 1898. Den blev 1981 titelspår på Agnetha Fältskogs julalbum med dottern Linda."
+        },
+        {
+          "q": "Alice Tegnér tonsatte ”Gläns över sjö och strand”. Vem skrev dikten?",
+          "options": ["Viktor Rydberg", "Zacharias Topelius", "Esaias Tegnér", "Erik Axel Karlfeldt"],
+          "fact": "Dikten finns i Rydbergs roman Vapensmeden från 1891. Tegnérs melodi gavs ut två år senare, 1893."
+        },
+        {
+          "q": "Melodin till luciasången kommer från en sång om en stadsdel i vilken stad?",
+          "options": ["Neapel", "Rom", "Venedig", "Milano"],
+          "fact": "Santa Lucia ligger på en liten halvö i Neapelbukten. Arvid Roséns svenska text trycktes 1928, när det moderna luciafirandet tog fart i Stockholm."
+        },
+        {
+          "q": "Kompositören bakom ”O helga natt” kom från vilket land?",
+          "options": ["Frankrike", "Tyskland", "Österrike", "Italien"],
+          "fact": "Adolphe Adam skrev melodin 1847. Han är också känd för baletten Giselle."
+        },
+        {
+          "q": "Vilket då nyuppfunnet instrument använde Tjajkovskij i Sockerplommonfeens dans i Nötknäpparen?",
+          "options": ["Celesta", "Cembalo", "Glasharmonika", "Xylofon"],
+          "fact": "Celestan uppfanns i Paris 1886 av Auguste Mustel. Baletten hade premiär i S:t Petersburg i december 1892."
+        }
+      ]
+    },
+    {
+      "title": "Klassiker under granen",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "I vilket land skrevs och framfördes ”Stilla natt” för första gången?",
+          "options": ["Österrike", "Tyskland", "Schweiz", "Polen"],
+          "fact": "Den framfördes på julafton 1818 i Oberndorf nära Salzburg, med gitarr i stället för orgel."
+        },
+        {
+          "q": "Vem skrev ”White Christmas”?",
+          "options": ["Irving Berlin", "Cole Porter", "George Gershwin", "Frank Loesser"],
+          "fact": "Bing Crosby spelade in den i maj 1942, och den kom med på skivan med sångerna från filmen Holiday Inn."
+        },
+        {
+          "q": "Vilket band gjorde ”Fairytale of New York” med Kirsty MacColl?",
+          "options": ["The Pogues", "The Dubliners", "U2", "The Cranberries"],
+          "fact": "1987 fastnade den på andraplatsen i Storbritannien, bakom Pet Shop Boys version av ”Always on My Mind”."
+        },
+        {
+          "q": "Vem gav ut ”Happy Xmas (War Is Over)” 1971?",
+          "options": ["John Lennon och Yoko Ono", "Paul McCartney", "George Harrison", "Ringo Starr"],
+          "fact": "Den spelades in med Harlem Community Choir. Paul McCartney släppte sin egen julhit, ”Wonderful Christmastime”, 1979."
+        },
+        {
+          "q": "Vilken låt spelade astronauterna i Gemini 6 på munspel och bjällror ute i rymden i december 1965?",
+          "options": ["Jingle Bells", "Stilla natt", "White Christmas", "Fly Me to the Moon"],
+          "fact": "Instrumenten var insmugglade ombord. Wally Schirra skänkte munspelet till Smithsonian 1967."
+        },
+        {
+          "q": "Hur gammal var Brenda Lee när hon spelade in ”Rockin' Around the Christmas Tree” 1958?",
+          "options": ["13 år", "17 år", "21 år", "25 år"],
+          "fact": "Singeln sålde dåligt i början och slog igenom först när hon blivit en stor stjärna 1960."
+        }
+      ]
+    },
+    {
+      "title": "Julettor och julrekord",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilket band tog julettan i Storbritannien 1973 med ”Merry Xmas Everybody”?",
+          "options": ["Slade", "Sweet", "T. Rex", "Wizzard"],
+          "fact": "Samma jul kom Wizzards ”I Wish It Could Be Christmas Everyday”, som nådde fjärde plats."
+        },
+        {
+          "q": "Vem släppte julalbumet Jul i Betlehem 1999?",
+          "options": ["Carola", "Lisa Nilsson", "Sanna Nielsen", "Helen Sjöholm"],
+          "fact": "Albumet toppade den svenska albumlistan och har sålt i över 600 000 exemplar i Skandinavien."
+        },
+        {
+          "q": "Enligt Guinness rekordbok 2009 har ”White Christmas” i alla versioner sålt i ungefär hur många exemplar?",
+          "options": ["100 miljoner", "10 miljoner", "30 miljoner", "500 miljoner"],
+          "fact": "Bing Crosbys egen singel räknas ensam för omkring 50 miljoner, vilket gör den till världens mest sålda singel."
+        },
+        {
+          "q": "Vilket år toppade ”All I Want for Christmas Is You” Billboardlistan i USA för första gången?",
+          "options": ["2019", "1994", "2005", "2012"],
+          "fact": "1994 fick den inte vara med på listan, eftersom den inte såldes som fysisk singel. Det dröjde 25 år innan den nådde förstaplatsen."
+        },
+        {
+          "q": "Vilket år nådde ”Last Christmas” förstaplatsen i Storbritannien för första gången?",
+          "options": ["2021", "1984", "1999", "2010"],
+          "fact": "Den blev etta på nyårsdagen 2021, 36 år efter släppet, vilket är rekord. 2023 och 2024 blev den julettan, som första låt två år i rad."
+        },
+        {
+          "q": "Vilken låt blev julettan i Storbritannien både med Harry Belafonte 1957 och med Boney M. 1978?",
+          "options": ["Mary's Boy Child", "White Christmas", "Last Christmas", "Merry Xmas Everybody"],
+          "fact": "Låten skrevs av Jester Hairston 1956. Boney M. sjöng den i ett medley med ”Oh My Lord”."
+        }
+      ]
+    }
+  ]
+}

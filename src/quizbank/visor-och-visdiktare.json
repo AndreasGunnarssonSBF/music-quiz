@@ -1,0 +1,59 @@
+{
+  "title": "Svenska visor och visdiktare",
+  "description": "Bellman, Taube, Cornelis, Lundell och Berghagen – ett quiz om människorna bakom de svenska visorna vi sjunger med i.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Evert Taube – sjöman och skald",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilken stad föddes Evert Taube 1890?", "options": ["Göteborg", "Stockholm", "Visby", "Kalmar"], "fact": "Han växte upp på ön Vinga utanför Göteborg, där pappan var fyrmästare." },
+        { "q": "Vilken av dessa visor skrev Evert Taube?", "options": ["Calle Schewens vals", "Ångbåtsblues", "Teddybjörnen Fredriksson", "Öppna landskap"], "fact": "Calle Schewens vals och Möte i monsunen ingår sedan 2025 i Sveriges kulturkanon." },
+        { "q": "I vilket land bodde Evert Taube åren 1910–1915?", "options": ["Argentina", "Brasilien", "Chile", "Mexiko"], "fact": "Han var ungefär tre år på pampas och ett år vardera i Córdoba och Buenos Aires. Visor som \"Fritiof och Carmencita\" bär spår av tiden där." },
+        { "q": "Vad heter sjömannen och äventyraren som återkommer i Evert Taubes tidiga visor?", "options": ["Fritiof Andersson", "Fredrik Åkare", "Polaren Per", "Movitz"], "fact": "Figuren har många likheter med Evert Taube själv." },
+        { "q": "Vilken av Evert Taubes söner blev känd som skådespelare och sångare?", "options": ["Sven-Bertil Taube", "Sven-Erik Magnusson", "Sven Wollter", "Sven Melander"], "fact": "Hans mamma, Astri Taube, var målare, grafiker och skulptör." },
+        { "q": "Var ligger Sjösala, Taubes sommarställe som gav namn åt \"Sjösala vals\" från 1941?", "options": ["Vid Stavsnäs på Värmdö", "På Marstrand", "På Gotland", "Vid Båstad"], "fact": "Delar av Sjösala ägs fortfarande av familjen Taube." }
+      ]
+    },
+    {
+      "title": "Bellman och hans gäng",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Under vilket århundrade levde Carl Michael Bellman?", "options": ["1700-talet", "1600-talet", "1800-talet", "1500-talet"], "fact": "Han föddes 1740 och dog 1795, båda gångerna i Stockholm." },
+        { "q": "Vad heter Bellmans mest kända verk från 1790?", "options": ["Fredmans epistlar", "Fänrik Ståls sägner", "Frithiofs saga", "Fridas bok"], "fact": "Året därpå, 1791, kom uppföljaren Fredmans sånger." },
+        { "q": "Vilken kung var Bellmans gynnare?", "options": ["Gustav III", "Karl XII", "Gustav Vasa", "Karl XIV Johan"], "fact": "Bellman tog kungens parti vid statskuppen 1772, och hans sång \"Gustafs skål\" blev kampsång för kuppmakarna." },
+        { "q": "Vilken av dessa är en figur i Bellmans epistlar?", "options": ["Ulla Winblad", "Cecilia Lind", "Carmencita", "Frida"], "fact": "Andra återkommande figurer är Movitz och korpral Mollberg." },
+        { "q": "Vilken vissångare fick en nytändning i karriären i början av 1970-talet med sina Bellmantolkningar?", "options": ["Fred Åkerström", "Lasse Berghagen", "Ulf Lundell", "Olle Ljungström"], "fact": "Hans dotter CajsaStina, född 1967, fick sitt namn efter Fredmans epistel nummer 1." },
+        { "q": "Vilken konstnär instiftade Bellmanpriset, som Svenska Akademien delar ut?", "options": ["Anders Zorn", "Carl Larsson", "Bruno Liljefors", "Prins Eugen"], "fact": "Priset instiftades 1920 av Emma och Anders Zorn, och den förste pristagaren var poeten Erik Axel Karlfeldt." }
+      ]
+    },
+    {
+      "title": "Cornelis och Lundell",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilket land föddes Cornelis Vreeswijk?", "options": ["Nederländerna", "Belgien", "Tyskland", "Danmark"], "fact": "Han föddes 1937 i IJmuiden. Hans första LP, Ballader och oförskämdheter, kom 1964 och blev guldskiva året därpå." },
+        { "q": "Vilken av dessa visor är skriven av Cornelis Vreeswijk?", "options": ["Ångbåtsblues", "Flickan i Havanna", "Öppna landskap", "Stockholm i mitt hjärta"], "fact": "Låten finns på albumet Grimascher och telegram från 1966, där Cornelis ackompanjerades av jazzpianisten Jan Johanssons trio." },
+        { "q": "Vad heter Ulf Lundells genombrottsroman från 1976?", "options": ["Jack", "Vargmåne", "Kär och galen", "Rött"], "fact": "Sedan dess har Lundell varvat skivor och böcker i ett jämnt flöde." },
+        { "q": "Vilken Ulf Lundell-låt från 1982 har föreslagits som ny svensk nationalsång?", "options": ["Öppna landskap", "Isabella", "Rött", "När jag kysser havet"], "fact": "Låten kom på albumet Kär och galen, där även \"När jag kysser havet\" finns." },
+        { "q": "Vilken ABBA-medlem sjunger med på Ulf Lundells \"Snön faller och vi med den\" från 1978?", "options": ["Agnetha Fältskog", "Anni-Frid Lyngstad", "Björn Ulvaeus", "Benny Andersson"], "fact": "Lundells skivdebut var LP:n Vargmåne från 1975." },
+        { "q": "Vem spelade Cornelis Vreeswijk i filmen Cornelis från 2010?", "options": ["Hank Von Helvete", "Mikael Persbrandt", "Joel Kinnaman", "Peter Stormare"], "fact": "Hank Von Helvete, egentligen Hans Erik Dyvik Husby, var sångare i norska rockbandet Turbonegro. Filmen regisserades av Amir Chamdin." }
+      ]
+    },
+    {
+      "title": "Allsång, psalm och visfest",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket tv-program ledde Lasse Berghagen 1994–2003?", "options": ["Allsång på Skansen", "Lotta på Liseberg", "Sommarkrysset", "Så ska det låta"], "fact": "Signaturmelodin \"Stockholm i mitt hjärta\" hade han skrivit själv." },
+        { "q": "Vem skrev barnvisan \"Teddybjörnen Fredriksson\" från 1969?", "options": ["Lasse Berghagen", "Evert Taube", "Alice Tegnér", "Astrid Lindgren"], "fact": "Visan blev hans stora genombrott och följde honom resten av karriären." },
+        { "q": "I vilken stad hålls Visfestivalen, som startade 1966?", "options": ["Västervik", "Visby", "Ystad", "Vadstena"], "fact": "Festivalen hålls i Stegeholms slottsruin på Slottsholmen." },
+        { "q": "Vem skrev visorna i \"Fridas bok\" från 1922?", "options": ["Birger Sjöberg", "Nils Ferlin", "Dan Andersson", "Hjalmar Gullberg"], "fact": "Sjöberg skrev också romanen Kvartetten som sprängdes." },
+        { "q": "Med vilken låt vann Lasse Berghagen Melodifestivalen 1975?", "options": ["Jennie, Jennie", "Judy, min vän", "Det börjar verka kärlek, banne mej", "Nygammal vals"], "fact": "Eurovision hölls det året i Stockholm, och låten kom åtta." },
+        { "q": "En dikt av Lasse Berghagen är tonsatt och finns i den svenska psalmboken. Vad heter den?", "options": ["Då knäpper jag mina händer", "Härlig är jorden", "Den blomstertid nu kommer", "Tryggare kan ingen vara"], "fact": "Berghagen gav 1993 även ut en diktsamling, I mina blommiga sandaler." }
+      ]
+    }
+  ]
+}

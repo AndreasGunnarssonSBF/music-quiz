@@ -51,15 +51,27 @@
   .conninfo .addr { font-weight: 700; word-break: break-all; color: var(--text); }
   .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; user-select: none; }
   .switch input { width: 18px; height: 18px; accent-color: var(--pink); }
+  .account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; }
+  .account meter { width: 100px; }
+  .bank-list { display: grid; gap: 12px; }
+  .bank-list .card { padding: 14px; overflow-wrap: anywhere; }
+  .bank-list h4, .bank-list p { margin: 0 0 8px; }
+  .text-example { overflow-wrap: anywhere; }
   @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .welcome h2 { font-size: 32px; } }
 </style>
 </head>
 <body>
+<p class="session-notice hidden" id="sessionNotice" role="status">Du har loggats ut. <a href="/" target="_blank" rel="noopener">Logga in igen</a></p>
 <div class="wrap" id="app">
   <div class="topbar">
     <a class="logo display grad" href="/">Musikquiz</a>
     <span class="spacer"></span>
     <span class="pill" id="conn" title="Hur lagen ansluter"><span class="dot" id="cdot"></span><span id="ctext">…</span></span>
+    <div class="account hidden" id="account">
+      <span id="email"></span>
+      <span><meter id="usage" min="0" aria-label="Bibliotekets utrymme"></meter> <span id="quotaText"></span></span>
+      <a class="btn ghost sm" href="/oauth2/sign_out?rd=%2F">Logga ut</a>
+    </div>
     <a class="btn ghost sm" href="/hjalp">Hjälp</a>
     <button class="btn ghost sm" id="quit">Avsluta</button>
   </div>
@@ -83,22 +95,27 @@
     <h2 class="display">Dina quiz</h2>
     <button class="btn sm" id="new">+ Nytt quiz</button>
     <button class="btn ghost sm" id="aiNew">✨ Skapa med AI</button>
+    <button class="btn ghost sm" id="bank">📚 Färdiga quiz</button>
+    <button class="btn ghost sm" id="textNew">📝 Egna frågor</button>
     <button class="btn ghost sm" id="import" title="Öppna en .musikquiz.zip som någon delat med dig">Importera…</button>
     <input type="file" id="importFile" accept=".zip,application/zip" class="hidden">
   </div>
+  <p class="hint hidden" id="importProgress" role="status"></p>
   <div class="grid" id="list"></div>
 
   <div class="foot">
-    <span>Quizen sparas i <a href="#" id="folder"></a></span>
+    <span id="folderNote">Quizen sparas i <a href="#" id="folder"></a></span>
     <span class="grow"></span>
-    <span>Dela ett quiz: <b>…</b> → Exportera, och skicka filen · </span><span id="ver"></span>
+    <span id="shareNote">Dela ett quiz: <b>…</b> → Exportera, och skicka filen · </span><span id="ver"></span>
   </div>
 </div>
 
-<dialog id="dlg"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" id="dlgBtns"></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" id="dlgBtns"></div></dialog>
 <div class="toast hidden" id="toast"></div>
 
 <script src="/static/ai.js"></script>
+<script src="/static/textquiz.js"></script>
+<script src="/static/session.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -107,12 +124,14 @@ let INFO = null;
 
 async function api(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Musikquiz": "1" }, body: JSON.stringify(body || {}) });
+  if (!sessionAllows(r.status)) throw new Error("Du har loggats ut.");
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(d.error || "Något gick fel."); e.data = d; throw e; }
   return d;
 }
 let toastTimer;
 function toast(msg, bad) {
+  if (sessionExpired()) return;
   const t = $("#toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : "");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), bad ? 6000 : 3000);
 }
@@ -136,12 +155,25 @@ function dialog(title, html, buttons, onOpen) {
     const inp = d.querySelector("input.t"); if (inp) inp.focus();
   });
 }
-const mb = (n) => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? Math.max(1, Math.round(n / 1e3)) + " kB" : "ingen media";
+const mb = (n) => n > 1e9 ? (n / 2 ** 30).toFixed(1).replace(/\.0$/, "").replace(".", ",") + " GB" : n > 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? Math.max(1, Math.round(n / 1e3)) + " kB" : "ingen media";
 
-async function load() {
+async function readInfo() {
   const r = await fetch("/api/admin/info", { cache: "no-store" });
-  INFO = await r.json();
-  render();
+  if (!sessionAllows(r.status) || !r.ok) return null;
+  const info = await r.json();
+  sessionRestored();
+  return info;
+}
+async function load() {
+  const info = await readInfo().catch(() => null);
+  if (info) { INFO = info; render(); }
+}
+function renderAccount() {
+  $("#email").textContent = `Inloggad som ${INFO.email}`;
+  const meter = $("#usage");
+  meter.max = INFO.quota;
+  meter.value = INFO.usage;
+  $("#quotaText").textContent = `${INFO.usage ? mb(INFO.usage) : "0 kB"} av ${mb(INFO.quota)}`;
 }
 
 // --- Anslutning: liten statusmarkering, detaljer i en dialog ------------------------------
@@ -180,7 +212,8 @@ $("#conn").onclick = () => dialog("Hur lagen ansluter", connHtml(),
 function coverHtml(q) {
   const c = (q.covers || []).slice(0, 4);
   if (!c.length) return `<div class="cover empty">${q.rounds && q.questions ? "🎵" : "✨"}</div>`;
-  return `<div class="cover n${c.length}">${c.map((f) => `<img src="/qmedia/${encodeURIComponent(q.id)}/${encodeURIComponent(f)}" alt="" loading="lazy">`).join("")}</div>`;
+  const base = `/qmedia/${encodeURIComponent(q.id)}/`;
+  return `<div class="cover n${c.length}">${c.map((f) => `<img src="${esc(base + encodeURIComponent(f))}" alt="" loading="lazy">`).join("")}</div>`;
 }
 function mainAction(q) {
   if (q.id === INFO.active) return `<a class="btn sm main" href="/host">Till storskärmen</a>`;
@@ -188,7 +221,12 @@ function mainAction(q) {
   return `<button class="btn sm main" data-a="start">▶ Starta</button>`;
 }
 function render() {
-  renderConn();
+  const hosted = INFO.hosted === true;
+  for (const selector of ["#conn", "#quit", "#folderNote"]) $(selector).classList.toggle("hidden", hosted);
+  $("#account").classList.toggle("hidden", !hosted);
+  if (hosted) $("#shareNote").textContent = "Dela ett quiz via … → Dela · ";
+  if (hosted) renderAccount();
+  else renderConn();
   $("#folder").textContent = INFO.folder;
   $("#ver").textContent = `Musikquiz ${INFO.version}`;
   // Guiden visas tills man stänger den eller skapar sitt första quiz.
@@ -201,7 +239,10 @@ function render() {
       <a class="btn sm" href="/host">Till storskärmen</a><button class="btn ghost sm" id="stop">Avsluta quizet</button>`;
     $("#stop").onclick = async () => {
       const ok = await dialog("Avsluta quizet?", "<p>Lagen kopplas bort. Svar och poäng sparas, så du kan fortsätta senare.</p>", [["Avbryt", false, "ghost"], ["Avsluta quizet", true]]);
-      if (ok) { await api("/api/admin/stop"); load(); }
+      if (ok) {
+        try { await api("/api/admin/stop"); load(); }
+        catch (e) { toast(e.message, true); }
+      }
     };
   }
 
@@ -217,7 +258,7 @@ function render() {
         <div class="acts">
           ${mainAction(q)}
           <a class="btn ghost sm" href="/edit?id=${encodeURIComponent(q.id)}">Redigera</a>
-          <button class="btn ghost sm" data-a="more" title="Exportera, duplicera, ta bort">…</button>
+          <button class="btn ghost sm" data-a="more" title="${hosted ? "Dela, exportera, duplicera, ta bort" : "Exportera, duplicera, ta bort"}">…</button>
         </div>
       </div>
     </div>`).join("");
@@ -249,21 +290,51 @@ async function start(q) {
 
 async function more(q) {
   const v = await dialog(q.title, `<div class="menu">
+      ${INFO.hosted ? '<button class="btn ghost sm" data-v="share">Dela</button>' : ""}
       <button class="btn ghost sm" data-v="export">⬇ Exportera quizfil <span class="muted" style="font-weight:400">– för att dela</span></button>
       <button class="btn ghost sm" data-v="dup">⧉ Duplicera</button>
-      <button class="btn ghost sm" data-v="folder">📁 Visa mappen</button>
+      ${INFO.hosted ? "" : '<button class="btn ghost sm" data-v="folder">📁 Visa mappen</button>'}
       <button class="btn danger sm" data-v="del">🗑 Ta bort…</button></div>`,
     [["Stäng", null, "ghost"]],
     (d, close) => d.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => close(b.dataset.v)));
   try {
-    if (v === "export") { location.href = "/api/admin/export?id=" + encodeURIComponent(q.id); toast("Quizfilen hamnar i Hämtade filer."); }
+    if (v === "share") await shareQuiz(q);
+    if (v === "export") {
+      if (INFO.hosted && !await readInfo()) return;
+      location.href = "/api/admin/export?id=" + encodeURIComponent(q.id);
+      toast("Quizfilen hamnar i Hämtade filer.");
+    }
     if (v === "folder") await api("/api/admin/open-folder", { id: q.id });
     if (v === "dup") { await api("/api/admin/quiz/duplicate", { id: q.id }); toast("Kopian är skapad."); load(); }
     if (v === "del") {
-      const ok = await dialog(`Ta bort ”${q.title}”?`, "<p>Quizet flyttas till mappen <b>Papperskorg</b> i Musikquiz-mappen, så det går att få tillbaka.</p>", [["Avbryt", false, "ghost"], ["Ta bort", true, "danger"]]);
+      const message = INFO.hosted
+        ? "<p>Quizet tas bort. Det går att få tillbaka i sju dagar, hör av dig till Andreas.</p>"
+        : "<p>Quizet flyttas till mappen <b>Papperskorg</b> i Musikquiz-mappen, så det går att få tillbaka.</p>";
+      const ok = await dialog(`Ta bort ”${q.title}”?`, message, [["Avbryt", false, "ghost"], ["Ta bort", true, "danger"]]);
       if (ok) { await api("/api/admin/quiz/delete", { id: q.id }); toast("Quizet är borttaget."); load(); }
     }
   } catch (e) { toast(e.message, true); }
+}
+
+async function shareQuiz(q) {
+  const { link } = await api("/api/admin/share", { id: q.id });
+  await dialog("Dela quiz", `<p>Länken gäller i 30 dagar. Kollegan som öppnar den får en egen kopia.</p>
+    <label class="f" for="shareLink">Delningslänk</label>
+    <input class="t" id="shareLink" readonly>
+    <p class="row"><button class="btn sm" type="button" id="copyLink">Kopiera länken</button>
+    <span id="copyStatus" class="hint" role="status"></span></p>`, [["Stäng", null, "ghost"]], (d) => {
+    const input = d.querySelector("#shareLink"), status = d.querySelector("#copyStatus");
+    input.value = link;
+    d.querySelector("#copyLink").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        status.textContent = "Länken är kopierad.";
+      } catch (e) {
+        input.focus(); input.select();
+        status.textContent = "Länken är markerad. Kopiera den med Ctrl+C eller ⌘C.";
+      }
+    };
+  });
 }
 
 async function newQuiz() {
@@ -276,10 +347,126 @@ async function newQuiz() {
   try { const d = await api("/api/admin/quiz/new", { title: title || "Nytt quiz" }); location.href = "/edit?id=" + encodeURIComponent(d.id); }
   catch (e) { toast(e.message, true); }
 }
+
+function quizCounts(rounds, questions, separator) {
+  return `${rounds} ${rounds === 1 ? "runda" : "rundor"}${separator}${questions} ${questions === 1 ? "fråga" : "frågor"}`;
+}
+
+function showBank() {
+  dialog("Färdiga quiz", `<div class="bank-list" id="bankList"><p role="status">Hämtar färdiga quiz…</p></div>
+    <p class="err" id="bankError" role="status"></p>`, [["Stäng", null, "ghost"]], async (d, close) => {
+    const list = d.querySelector("#bankList"), error = d.querySelector("#bankError");
+    try {
+      const r = await fetch("/api/admin/bank", { cache: "no-store" });
+      if (!sessionAllows(r.status)) throw new Error("Du har loggats ut.");
+      if (!r.ok) throw new Error("Kunde inte hämta färdiga quiz.");
+      const { quizzes } = await r.json();
+      if (!quizzes.length) {
+        list.textContent = "Inga färdiga quiz finns ännu.";
+        return;
+      }
+      list.innerHTML = quizzes.map((q) => `<article class="card">
+        <h4>${esc(q.title)}</h4><p class="hint">${esc(q.level)} · ${esc(quizCounts(q.rounds, q.questions, " · "))}</p>
+        <p>${esc(q.description)}</p><button class="btn sm">Lägg till i mitt bibliotek</button>
+      </article>`).join("");
+      list.querySelectorAll("button").forEach((button, index) => {
+        const q = quizzes[index];
+        button.onclick = async () => {
+          error.textContent = "";
+          button.disabled = true;
+          try {
+            await api("/api/admin/bank/add", { id: q.id });
+            store.set("mq_welcome_done", "1");
+            if (d.open && list.isConnected) close(null);
+            toast(`”${q.title}” finns nu i ditt bibliotek.`);
+            load();
+          } catch (e) { error.textContent = e.message; }
+          finally { button.disabled = false; }
+        };
+      });
+    } catch (e) {
+      list.textContent = "";
+      error.textContent = e.message;
+    }
+  });
+}
+
+const textTemplate = `Titel: Fredagsquiz
+# Instrument
+Hur många strängar har en vanlig gitarr? | 6 | 4 | 8 | 12 | Det finns också tolvsträngade gitarrer.
+Vilket instrument tillhör bleckblåsfamiljen? | Trumpet | Klarinett | Flöjt | Oboe
+# Musik på scen
+Vilken grupp sjöng Waterloo i Eurovision? | ABBA | Roxette | Europe | Ace of Base`;
+
+function textQuiz() {
+  dialog("Egna frågor", `<p>Klistra in en fråga per rad. Börja gärna med <code>Titel: Quizets namn</code> och använd <code># Rundans namn</code> för att börja en ny runda. Skilj fälten med tabb, <code>|</code> eller semikolon.</p>
+    <p>Du kan skriva i Excel med kolumnerna Fråga, Rätt svar, Fel 1, Fel 2, Fel 3, Fakta och klistra in raderna. Fyll i minst de tre första kolumnerna.</p>
+    <p class="hint text-example"><code>Hur många strängar har en vanlig gitarr? | 6 | 4 | 8</code></p>
+    <button class="btn ghost sm" id="copyTemplate">Kopiera mall</button>
+    <p id="templateStatus" class="hint" role="status"></p>
+    <textarea id="templateText" class="t hidden" rows="6" aria-label="Mall för egna frågor" readonly></textarea>
+    <label class="f" for="quizText">Frågor som text</label>
+    <textarea class="t" id="quizText" rows="8"></textarea>
+    <p id="textPreview" class="hint" role="status"></p>`,
+    [["Avbryt", null, "ghost"], ["Skapa quiz", null]], (d) => {
+      const input = d.querySelector("#quizText"), preview = d.querySelector("#textPreview");
+      const create = d.querySelector("#dlgBtns").lastElementChild;
+      const templateText = d.querySelector("#templateText"), templateStatus = d.querySelector("#templateStatus");
+      let quiz;
+      d.querySelector("#copyTemplate").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(textTemplate);
+          templateStatus.textContent = "Mallen är kopierad.";
+          templateText.classList.add("hidden");
+        } catch (e) {
+          templateText.value = textTemplate;
+          templateText.classList.remove("hidden");
+          templateText.focus();
+          templateText.select();
+          templateStatus.textContent = "Mallen är markerad. Kopiera den med Ctrl+C eller ⌘C.";
+        }
+      };
+      input.oninput = () => {
+        quiz = null;
+        preview.textContent = "";
+        preview.className = "hint";
+        if (input.value.trim()) {
+          try {
+            quiz = TextQuiz.parse(input.value);
+            const questions = quiz.rounds.reduce((sum, r) => sum + r.questions.length, 0);
+            preview.textContent = quizCounts(quiz.rounds.length, questions, " och ");
+          } catch (e) {
+            preview.className = "err";
+            preview.textContent = e.message;
+          }
+        }
+        create.disabled = !quiz;
+      };
+      create.onclick = async () => {
+        if (!quiz) return;
+        create.disabled = input.disabled = true;
+        try { await saveQuiz(quiz); }
+        catch (e) {
+          preview.className = "err";
+          preview.textContent = e.message;
+        } finally { create.disabled = input.disabled = false; }
+      };
+      input.oninput();
+      input.focus();
+    });
+}
+
+async function saveQuiz(quiz) {
+  const d = await api("/api/admin/quiz/new", { title: quiz.title, quiz });
+  store.set("mq_welcome_done", "1");
+  location.href = "/edit?id=" + encodeURIComponent(d.id);
+}
+
 function aiQuiz() {
   AI.open({
     title: "Skapa quiz med AI",
-    intro: "Du behöver inget konto i appen. Instruktionen kopieras till Claude eller ChatGPT, och svaret klistras tillbaka här. AI:n skriver frågor, svarsalternativ och fakta. Musik och bilder lägger du in själv efteråt – dra in alla filer på en gång i redigeraren.",
+    intro: "Instruktionen fungerar i Claude, ChatGPT och Microsoft Copilot. Klistra in svaret här. AI:n skriver frågor, svarsalternativ och fakta. Musik och bilder lägger du in själv efteråt – dra in alla filer på en gång i redigeraren.",
+    note: INFO?.ai ? "Stadens AI föreslår fel alternativ till frågor du redan har i redigeraren." : "",
     formHtml: `
       <div class="field"><label class="f" for="aiTheme">Tema</label><input class="t" id="aiTheme" name="theme" required maxlength="200" placeholder="T.ex. 80-talets svenska pop, Eurovision, filmmusik"></div>
       <div class="grid2">
@@ -301,16 +488,13 @@ function aiQuiz() {
         types: fd.getAll("types"), level: fd.get("level"), audience: fd.get("audience"), extra: fd.get("extra") });
     },
     applyLabel: "Skapa quizet",
-    apply: async (json) => {
-      const quiz = AI.toQuiz(json);
-      const d = await api("/api/admin/quiz/new", { title: quiz.title, quiz });
-      store.set("mq_welcome_done", "1");
-      location.href = "/edit?id=" + encodeURIComponent(d.id);
-    },
+    apply: (json) => saveQuiz(AI.toQuiz(json)),
   });
 }
 $("#new").onclick = newQuiz;
 $("#aiNew").onclick = aiQuiz;
+$("#bank").onclick = showBank;
+$("#textNew").onclick = textQuiz;
 document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
   const g = b.dataset.go;
   if (g === "ai") aiQuiz();
@@ -322,13 +506,40 @@ $("#welcomeClose").onclick = () => { store.set("mq_welcome_done", "1"); $("#welc
 $("#import").onclick = () => $("#importFile").click();
 $("#importFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); };
 async function importFile(f) {
-  toast(`Importerar ${f.name}…`);
+  const button = $("#import"), progress = $("#importProgress");
+  if (button.disabled) return;
+  if (!f.size) { toast("Filen är tom.", true); return; }
+  button.disabled = true;
+  progress.classList.remove("hidden");
   try {
-    const r = await fetch("/api/admin/import?name=" + encodeURIComponent(f.name), { method: "PUT", headers: { "X-Musikquiz": "1" }, body: f });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Importen misslyckades.");
+    const chunkSize = 32 * 1024 * 1024;
+    const parts = Math.ceil(f.size / chunkSize);
+    const upload = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, "0")).join("");
+    for (let part = 0; part < parts; part++) {
+      const start = part * chunkSize;
+      const body = f.slice(start, start + chunkSize);
+      const url = "/api/admin/import?" + new URLSearchParams({ name: f.name, upload, part, parts });
+      const status = `Importerar ${f.name} (${Math.floor(100 * start / f.size)} %, del ${part + 1} av ${parts})`;
+      let firstError;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        progress.textContent = status + (attempt ? " – försöker igen…" : "…");
+        try {
+          const r = await fetch(url, { method: "PUT", headers: { "X-Musikquiz": "1" }, body });
+          if (!sessionAllows(r.status)) return;
+          const d = await r.json().catch(() => ({}));
+          const received = part + 1 === parts ? !!d.id : d.nextPart === part + 1;
+          if (received && (r.ok || (attempt && r.status === 409 && d.nextPart === part + 1))) break;
+          throw new Error((r.status === 409 && firstError) || d.error || "Importen misslyckades.");
+        } catch (e) {
+          const message = e instanceof TypeError ? "Anslutningen till Musikquiz bröts under importen." : e.message;
+          if (attempt) throw new Error(message);
+          firstError = message;
+        }
+      }
+    }
     toast("Quizet är importerat."); load();
   } catch (e) { toast(e.message, true); }
+  finally { button.disabled = false; progress.classList.add("hidden"); }
 }
 document.addEventListener("dragover", (e) => { e.preventDefault(); $("#app").classList.add("drop"); });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("#app").classList.remove("drop"); });
@@ -348,13 +559,15 @@ $("#quit").onclick = async () => {
 // Håll statusen aktuell (och appen vid liv) medan sidan är öppen.
 setInterval(async () => {
   try {
-    const r = await fetch("/api/admin/info", { cache: "no-store" });
-    const d = await r.json();
-    const changed = JSON.stringify([d.conn, d.active]) !== JSON.stringify([INFO.conn, INFO.active]);
+    const d = await readInfo();
+    if (!d) return;
+    const changed = !INFO || JSON.stringify([d.conn, d.active]) !== JSON.stringify([INFO.conn, INFO.active]);
     INFO = d;
     if (changed && !$("#dlg").open) render();
+    else if (INFO.hosted) renderAccount();
   } catch (e) {}
 }, 4000);
+window.addEventListener("focus", () => { if (sessionExpired()) load(); });
 load();
 </script>
 </body>

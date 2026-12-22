@@ -1,0 +1,59 @@
+{
+  "title": "Eurovision – Europas stora schlagerfest",
+  "description": "Vinnare, rekord, poäng och värdstäder från Lugano 1956 till Wien 2026. Ett quiz för alla som kan sjunga med i minst en vinnarlåt.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Vinnare genom tiderna",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken svensk grupp vann Eurovision 1974 med Waterloo?", "options": ["ABBA", "Herreys", "Roxette", "Secret Service"], "fact": "Tävlingen hölls i Brighton i England, och segern blev starten på ABBA:s världskarriär." },
+        { "q": "Vilket hårdrocksband i monstermasker vann Eurovision 2006 för Finland?", "options": ["Lordi", "Nightwish", "HIM", "The Rasmus"], "fact": "Det var Finlands första seger. Hard Rock Hallelujah fick 292 poäng, ett poängrekord som stod sig till 2009." },
+        { "q": "Vilket land representerade Céline Dion när hon vann Eurovision 1988?", "options": ["Schweiz", "Frankrike", "Belgien", "Luxemburg"], "fact": "Tävlingen hölls i Dublin, och vinnarlåten hette Ne partez pas sans moi." },
+        { "q": "Vilken dansshow började som pausnummer i Eurovision 1994?", "options": ["Riverdance", "Lord of the Dance", "Stomp", "Burn the Floor"], "fact": "Musiken skrevs av Bill Whelan. Året efter blev numret en egen show med premiär i Dublin i februari 1995." },
+        { "q": "Vilken artist har vunnit Eurovision två gånger som sångare och en gång som låtskrivare?", "options": ["Johnny Logan", "Loreen", "Alexander Rybak", "Dana"], "fact": "Irländaren vann som sångare 1980 och 1987 och skrev Irlands vinnarlåt 1992, som framfördes av Linda Martin." },
+        { "q": "Hur många länder delade på segern i Eurovision 1969?", "options": ["Fyra", "Två", "Tre", "Fem"], "fact": "Spanien, Storbritannien, Nederländerna och Frankrike fick lika många poäng, och reglerna tillät då flera vinnare." }
+      ]
+    },
+    {
+      "title": "Douze points!",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket är det högsta poängtal som ett lands jury eller tittare kan ge en enskild låt?", "options": ["12", "10", "15", "20"], "fact": "Varje land delar ut två omgångar poäng, en från juryn och en från tittarna, med 1–8, 10 och 12 poäng." },
+        { "q": "Vilka två länder delar rekordet för flest segrar i Eurovision, med sju var?", "options": ["Sverige och Irland", "Sverige och Storbritannien", "Irland och Frankrike", "Nederländerna och Luxemburg"], "fact": "Irland vann tre år i rad, 1992–1994, och sedan igen 1996: fyra segrar på fem år." },
+        { "q": "Alexander Rybak slog poängrekord 2009 med Fairytale. Vilket land tävlade han för?", "options": ["Norge", "Vitryssland", "Ryssland", "Danmark"], "fact": "Rybak skrev låten själv. Han är född i Minsk, som då låg i Sovjetunionen." },
+        { "q": "Vilket land fick rekordhöga 758 poäng i Eurovision 2017?", "options": ["Portugal", "Italien", "Bulgarien", "Sverige"], "fact": "Salvador Sobral vann med Amar pelos dois och vann både jury- och tittarrösterna. Det gjorde ingen igen förrän Bulgarien 2026." },
+        { "q": "Vilket år tävlade Australien för första gången i Eurovision?", "options": ["2015", "2010", "2018", "2005"], "fact": "Det var tänkt som en engångsgrej, men SVT bekräftade samma höst att Australien fick tävla även 2016, och landet har varit med varje år sedan dess." },
+        { "q": "Vilken svensk jazzsångerska fick noll poäng i Eurovision 1963?", "options": ["Monica Zetterlund", "Alice Babs", "Lill-Babs", "Siw Malmkvist"], "fact": "Hon sjöng jazzballaden En gång i Stockholm och fortsatte trots nollan en framgångsrik karriär i Sverige." }
+      ]
+    },
+    {
+      "title": "Länder och värdstäder",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket land vann Eurovision 2021 med rockbandet Måneskin?", "options": ["Italien", "Spanien", "Portugal", "Grekland"], "fact": "Låten hette Zitti e buoni. Finalen hölls i Rotterdam, eftersom tävlingen 2020 hade ställts in." },
+        { "q": "Vilket land vann Eurovision 2024 i Malmö med Nemo och The Code?", "options": ["Schweiz", "Kroatien", "Österrike", "Nederländerna"], "fact": "Finalen i Malmö Arena leddes av Petra Mede och Malin Åkerman. Kroatien kom tvåa." },
+        { "q": "Conchita Wurst vann Eurovision 2014. Vilket land tävlade hon för?", "options": ["Österrike", "Tyskland", "Schweiz", "Nederländerna"], "fact": "Låten hette Rise Like a Phoenix, och det var Österrikes första seger sedan Udo Jürgens vann 1966." },
+        { "q": "Vilket land vann Eurovision 2026 i Wien med Dara och Bangaranga?", "options": ["Bulgarien", "Rumänien", "Kroatien", "Grekland"], "fact": "Det var Bulgariens första seger, och låten vann både jury- och tittarrösterna." },
+        { "q": "I vilken stad hölls den allra första Eurovision 1956?", "options": ["Lugano", "Genève", "Bryssel", "Paris"], "fact": "Värdlandet Schweiz vann också, med Lys Assia och låten Refrain." },
+        { "q": "Vilket land vann Eurovision 2007 med Molitva, sitt allra första bidrag i tävlingen?", "options": ["Serbien", "Montenegro", "Kroatien", "Bosnien och Hercegovina"], "fact": "Marija Šerifović sjöng på serbiska, och tävlingen hölls i Helsingfors året efter Lordis seger." }
+      ]
+    },
+    {
+      "title": "Svenska triumfer",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken svensk artist vann Eurovision både 2012 och 2023?", "options": ["Loreen", "Carola", "Charlotte Perrelli", "Cornelia Jakobs"], "fact": "Hon är den första kvinnan som vunnit två gånger och den andra artisten totalt, efter Johnny Logan." },
+        { "q": "Vem vann Eurovision för Sverige 1991 med Fångad av en stormvind?", "options": ["Carola", "Lena Philipsson", "Pernilla Wahlgren", "Kikki Danielsson"], "fact": "Sverige och Frankrike slutade på samma poäng, och Sverige vann på särskiljning." },
+        { "q": "Vilken svensk grupp vann Eurovision 1984 med Diggi-Loo Diggi-Ley?", "options": ["Herreys", "Style", "Chips", "Brandsta City Släckers"], "fact": "Tävlingen hölls i Luxemburg, som hade vunnit året innan med Corinne Hermès." },
+        { "q": "I vilken svensk stad hölls Eurovision 2016?", "options": ["Stockholm", "Malmö", "Göteborg", "Linköping"], "fact": "Programledare var Petra Mede och Måns Zelmerlöw, som hade vunnit året innan med Heroes i Wien." },
+        { "q": "Vilket år arrangerade Sverige Eurovision för första gången?", "options": ["1975", "1974", "1985", "1992"], "fact": "Det var året efter ABBA:s seger. Till och med 2026 hade Sverige varit värdland sju gånger, senast i Malmö 2024." },
+        { "q": "Vilket år vann Charlotte Nilsson Eurovision med Take Me to Your Heaven?", "options": ["1999", "1997", "2001", "2003"], "fact": "Segern gjorde att Sverige stod värd för tävlingen året efter, i Globen i Stockholm år 2000." }
+      ]
+    }
+  ]
+}

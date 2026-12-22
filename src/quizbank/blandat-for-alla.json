@@ -1,0 +1,59 @@
+{
+  "title": "Blandad musikmix för hela jobbet",
+  "description": "Lätta och roliga frågor om svenska favoriter, världsstjärnor, filmmusik och lite kuriosa. Passar alla åldrar på arbetsplatsen.",
+  "level": "Lätt",
+  "rounds": [
+    {
+      "title": "Svenska favoriter",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken svensk artist har gjort låtarna Varning på stan och Joey Killer?", "options": ["Magnus Uggla", "Ulf Lundell", "Tomas Ledin", "Per Gessle"], "fact": "Han föddes 1954 på Östermalm i Stockholm och slog igenom med Varning på stan 1977. Joey Killer kom 1986." },
+        { "q": "Vilken svensk artist fick en stor hit 2012 med Some Die Young?", "options": ["Laleh", "Lykke Li", "Veronica Maggio", "Miss Li"], "fact": "Hon heter egentligen Laleh Pourkarim och föddes 1982 i Bandar-e Anzali i Iran." },
+        { "q": "Vilken stad förknippas Håkan Hellström mest med?", "options": ["Göteborg", "Stockholm", "Malmö", "Umeå"], "fact": "I juni 2016 spelade han två kvällar i rad på Ullevi i Göteborg, och båda konserterna satte publikrekord på arenan." },
+        { "q": "Vilken svensk artist sjunger Ängeln i rummet och Vem tänder stjärnorna?", "options": ["Eva Dahlgren", "Marie Fredriksson", "Lisa Nilsson", "Carola"], "fact": "Hennes album En blekt blondins hjärta från 1991 sålde i över 500 000 exemplar." },
+        { "q": "Zara Larsson slog igenom 2008 genom att vinna ett tv-program. Vilket?", "options": ["Talang", "Idol", "Fame Factory", "Popstars"], "fact": "Hon var bara tio år när hon vann Talang, den svenska versionen av tv-formatet Got Talent." },
+        { "q": "Vilket år delades musikpriset Grammis, Sveriges motsvarighet till Grammy, ut första gången?", "options": ["1969", "1979", "1959", "1988"], "fact": "Priset låg nere från 1973 och kom tillbaka först 1988. Åren 1977–1987 delades i stället Svenska grammofonpriset ut." }
+      ]
+    },
+    {
+      "title": "Världsstjärnor",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilket pojkband slog Harry Styles igenom?", "options": ["One Direction", "Take That", "Westlife", "Backstreet Boys"], "fact": "Gruppen sattes ihop i den brittiska tv-tävlingen The X Factor 2010." },
+        { "q": "Vem kallas The King of Pop?", "options": ["Michael Jackson", "Elvis Presley", "Prince", "Justin Timberlake"], "fact": "Han visade sin berömda moonwalk i tv-showen Motown 25 år 1983, under låten Billie Jean." },
+        { "q": "Vilken artist har gett ut albumen 19, 21, 25 och 30?", "options": ["Adele", "Ed Sheeran", "Dua Lipa", "Amy Winehouse"], "fact": "Albumet 21 från 2011 var världens mest sålda album både 2011 och 2012." },
+        { "q": "Från vilket land kommer Shakira?", "options": ["Colombia", "Mexiko", "Spanien", "Argentina"], "fact": "Hon föddes 1977 i Barranquilla. Hips Don't Lie blev 2006 hennes första etta på amerikanska Billboard Hot 100." },
+        { "q": "Vilken artist heter egentligen Stefani Germanotta?", "options": ["Lady Gaga", "Madonna", "Katy Perry", "Pink"], "fact": "Artistnamnet kommer från Queens låt Radio Ga Ga." },
+        { "q": "I vilken australisk tv-såpa slog Kylie Minogue igenom som skådespelare, innan hon blev popstjärna?", "options": ["Neighbours", "Glamour", "Dallas", "Beverly Hills 90210"], "fact": "Hon spelade Charlene 1986–1988. Debutsingeln Locomotion kom 1987 och blev decenniets mest sålda singel i Australien." }
+      ]
+    },
+    {
+      "title": "Film, tv och musikaler",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Till vilken film skrevs rocklåten Eye of the Tiger 1982?", "options": ["Rocky III", "Rambo", "Karate Kid", "Top Gun"], "fact": "Bandet Survivor skrev låten på uppdrag av Sylvester Stallone och tog titeln från en replik i filmen." },
+        { "q": "Vilken musikal bygger på ABBA:s låtar?", "options": ["Mamma Mia!", "Chess", "Grease", "Cats"], "fact": "Musikalen hade premiär i London 1999 och har setts av över 70 miljoner människor." },
+        { "q": "I vilket tv-program bodde svenska artister ihop och gjorde egna versioner av varandras låtar?", "options": ["Så mycket bättre", "Idol", "Allsång på Skansen", "Stjärnorna på slottet"], "fact": "Programmet sändes i TV4 2010–2024 och spelades in på pensionatet Grå Gåsen i Burgsvik på södra Gotland." },
+        { "q": "Vilken musikalfilm från 1965 handlar om familjen von Trapp i Salzburg?", "options": ["Sound of Music", "Mary Poppins", "My Fair Lady", "Oliver!"], "fact": "Julie Andrews spelade Maria, och filmen fick fem Oscar, bland annat för bästa film." },
+        { "q": "Vilka skrev musikalen Kristina från Duvemåla?", "options": ["Benny Andersson och Björn Ulvaeus", "Andrew Lloyd Webber och Tim Rice", "Benny Andersson och Tim Rice", "Per Gessle och Marie Fredriksson"], "fact": "Musikalen bygger på Vilhelm Mobergs utvandrarromaner och hade premiär i Malmö 1995." },
+        { "q": "Vilket band gjorde musiken till filmen Flash Gordon från 1980?", "options": ["Queen", "Pink Floyd", "Toto", "Genesis"], "fact": "Skivan kom i december 1980, och både Freddie Mercury och Brian May spelade synt på den." }
+      ]
+    },
+    {
+      "title": "Siffror och kuriosa",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Hur många medlemmar hade ABBA?", "options": ["Fyra", "Tre", "Fem", "Sex"], "fact": "ABBA valdes in i Rock and Roll Hall of Fame i New York 2010." },
+        { "q": "Hur många linjer har ett vanligt notsystem?", "options": ["Fem", "Fyra", "Sex", "Sju"], "fact": "Notsystem med fem linjer dök upp i Italien på 1200-talet. Toner utanför systemet skrivs på korta hjälplinjer." },
+        { "q": "Från vilket land kommer gruppen BTS?", "options": ["Sydkorea", "Japan", "Kina", "Thailand"], "fact": "Med Dynamite blev BTS 2020 den första helt sydkoreanska akten att toppa amerikanska Billboard Hot 100." },
+        { "q": "Vilket år kom Queens Bohemian Rhapsody ut?", "options": ["1975", "1971", "1979", "1983"], "fact": "Inspelningen började på Rockfield Studios i Wales i augusti 1975 och fortsatte i flera studior i London." },
+        { "q": "Var hålls Sweden Rock Festival?", "options": ["Norje i Blekinge", "Hultsfred i Småland", "Borlänge i Dalarna", "Roskilde i Danmark"], "fact": "Festivalen flyttade till Norje 1998 och hette då fortfarande Karlshamn Rock Festival." },
+        { "q": "Hur många symfonier skrev Ludwig van Beethoven?", "options": ["Nio", "Sju", "Tolv", "Fem"], "fact": "En instrumental version av körfinalen i den nionde symfonin används i dag som Europeiska unionens hymn." }
+      ]
+    }
+  ]
+}

@@ -7,11 +7,13 @@ import json
 import os
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import time
 import unicodedata
 import zipfile
+from contextlib import nullcontext
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
 VIDEO_EXT = {".mp4", ".m4v", ".webm", ".mov"}
@@ -19,6 +21,12 @@ AUDIO_EXT = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".opus"}
 MEDIA_EXT = IMAGE_EXT | VIDEO_EXT | AUDIO_EXT
 ROUND_TYPES = ("trivia", "image", "video")
 MAX_OPTIONS = 4
+
+
+class ImportTooLarge(ValueError):
+    def __init__(self, message="Quizfilen är för stor för biblioteket.", status=413):
+        super().__init__(message)
+        self.status = status
 
 
 def home_dir():
@@ -37,11 +45,15 @@ class Library:
         for d in (self.quiz_dir, self.state_dir, self.tmp_dir):
             os.makedirs(d, exist_ok=True)
         # Gamla halvfärdiga uppladdningar
-        for f in os.listdir(self.tmp_dir):
-            try:
-                os.remove(os.path.join(self.tmp_dir, f))
-            except OSError:
-                pass
+        with os.scandir(self.tmp_dir) as entries:
+            for entry in entries:
+                try:
+                    if entry.name.startswith("import-") and entry.is_dir(follow_symlinks=False):
+                        shutil.rmtree(entry.path)
+                    else:
+                        os.remove(entry.path)
+                except OSError:
+                    pass
         if not self.list_ids():
             self.create_example()
 
@@ -138,6 +150,26 @@ class Library:
         self.save(new, quiz)
         return new
 
+    def copy_from(self, src_lib: "Library", qid: str, *, check_space=None) -> str:
+        """Kopierar ett quiz och dess använda media till ett nytt quiz."""
+        quiz = clean_quiz(src_lib.load(qid))
+        src_media = os.path.join(src_lib.path(qid), "media")
+        media = media_list(quiz, src_media)
+        payload = json.dumps(quiz, ensure_ascii=False, indent=2).encode("utf-8")
+        if check_space is not None:
+            check_space(len(payload) + sum(item["size"] for item in media))
+        with tempfile.TemporaryDirectory(prefix="import-", dir=self.tmp_dir) as staging:
+            dst_media = os.path.join(staging, "media")
+            os.mkdir(dst_media)
+            for item in media:
+                name = item["name"]
+                shutil.copyfile(os.path.join(src_media, name), os.path.join(dst_media, name))
+            with open(os.path.join(staging, "quiz.json"), "wb") as f:
+                f.write(payload)
+            new = self.new_id(quiz["title"])
+            os.rename(staging, os.path.join(self.quiz_dir, new))
+        return new
+
     def delete(self, qid):
         """Flyttar quizet till Papperskorg/ i stället för att radera det."""
         src = self.path(qid)
@@ -148,6 +180,18 @@ class Library:
             os.remove(self.state_file(qid))
         except OSError:
             pass
+        return dst
+
+    def purge_trash(self, days: int) -> int:
+        cutoff = time.time() - days * 86400
+        removed = 0
+        if os.path.isdir(self.trash_dir):
+            with os.scandir(self.trash_dir) as entries:
+                for entry in entries:
+                    if entry.is_dir(follow_symlinks=False) and entry.stat().st_mtime < cutoff:
+                        shutil.rmtree(entry.path)
+                        removed += 1
+        return removed
 
     # --- Media ------------------------------------------------------------------
     def media_name(self, qid, filename):
@@ -168,13 +212,31 @@ class Library:
     def state_file(self, qid):
         return os.path.join(self.state_dir, f"{qid}.json")
 
-    def has_saved_game(self, qid):
+    def load_game(self, qid):
         try:
             with open(self.state_file(qid), encoding="utf-8") as f:
-                d = json.load(f)
-            return bool(d.get("teams")) or int(d.get("step", 0)) > 1
-        except (OSError, ValueError):
-            return False
+                state = json.load(f)
+        except (OSError, ValueError, RecursionError):
+            return {}
+        defaults = {"step": 0, "revealed": -1, "phones": False, "teams": {}, "answers": {}, "marks": {}}
+        if not isinstance(state, dict) or any(
+                type(state.get(key, default)) is not type(default) for key, default in defaults.items()):
+            return {}
+        # Äldre filer kan sakna fält. Kontrollera de värden som finns innan läget tas i bruk.
+        for team in state.get("teams", {}).values():
+            if (not isinstance(team, dict) or not isinstance(team.get("name"), str)
+                    or not isinstance(team.get("token"), str) or not isinstance(team.get("emoji", ""), str)
+                    or type(team.get("joined")) not in (int, float)):
+                return {}
+        for field, value_type in (("answers", str), ("marks", bool)):
+            for entries in state.get(field, {}).values():
+                if not isinstance(entries, dict) or any(not isinstance(value, value_type) for value in entries.values()):
+                    return {}
+        return state
+
+    def has_saved_game(self, qid):
+        state = self.load_game(qid)
+        return bool(state.get("teams")) or state.get("step", 0) > 1
 
     # --- Export / import ------------------------------------------------------------
     def export_zip(self, qid):
@@ -195,37 +257,60 @@ class Library:
         name = re.sub(r'[\\/:*?"<>|]+', "", name)[:80] or qid
         return tmp, f"{name}.musikquiz.zip"
 
-    def import_zip(self, zip_path):
+    def import_zip(self, zip_path, max_bytes=None, *, reserve=None):
         """Packar upp en quizfil (zip med quiz.json och media/) som ett nytt quiz. Returnerar id."""
         try:
             z = zipfile.ZipFile(zip_path)
         except zipfile.BadZipFile:
             raise ValueError("Filen är ingen giltig quizfil (zip).")
         with z:
+            size = sum(info.file_size for info in z.infolist()) if max_bytes is not None or reserve else 0
+            if max_bytes is not None and size > max_bytes:
+                raise ImportTooLarge()
             names = [n for n in z.namelist() if not n.startswith("__MACOSX/") and not n.endswith("/")]
             qjson = [n for n in names if os.path.basename(n) == "quiz.json"]
             if not qjson:
                 raise ValueError("Quizfilen saknar quiz.json.")
             qjson.sort(key=lambda n: n.count("/"))
             top = qjson[0][: -len("quiz.json")]
-            try:
-                quiz = json.loads(z.read(qjson[0]).decode("utf-8-sig"))
-            except (ValueError, UnicodeDecodeError):
-                raise ValueError("quiz.json i quizfilen går inte att läsa.")
-            if not isinstance(quiz, dict) or not isinstance(quiz.get("rounds", []), list):
-                raise ValueError("quiz.json har fel format.")
-            qid = self.create(quiz.get("title") or "Importerat quiz", quiz={"title": "", "rounds": []})
-            mdir = self.media_dir(qid)
-            for n in names:
-                if not n.startswith(top) or n == qjson[0]:
-                    continue
-                base = os.path.basename(n)
-                if base.startswith(".") or os.path.splitext(base)[1].lower() not in MEDIA_EXT:
-                    continue
-                with z.open(n) as src, open(os.path.join(mdir, base), "wb") as dst:
-                    shutil.copyfileobj(src, dst, 1024 * 1024)
-        upgrade_legacy(quiz, mdir)
-        self.save(qid, quiz)
+            with tempfile.TemporaryDirectory(prefix="import-", dir=self.tmp_dir) as staging, (
+                    reserve(staging, size) if reserve else nullcontext()) as publish:
+                try:
+                    quiz = json.loads(z.read(qjson[0]).decode("utf-8-sig"))
+                except (ValueError, zipfile.BadZipFile, RuntimeError, EOFError):
+                    raise ValueError("quiz.json i quizfilen går inte att läsa.")
+                if not isinstance(quiz, dict) or not isinstance(quiz.get("rounds", []), list):
+                    raise ValueError("quiz.json har fel format.")
+                mdir = os.path.join(staging, "media")
+                os.mkdir(mdir)
+                try:
+                    for n in names:
+                        if not n.startswith(top) or n == qjson[0]:
+                            continue
+                        base = os.path.basename(n)
+                        if base.startswith(".") or os.path.splitext(base)[1].lower() not in MEDIA_EXT:
+                            continue
+                        with z.open(n) as src, open(os.path.join(mdir, base), "wb") as dst:
+                            shutil.copyfileobj(src, dst, 1024 * 1024)
+                except (zipfile.BadZipFile, RuntimeError, EOFError):
+                    raise ValueError("Mediefilerna i quizfilen går inte att läsa.")
+                upgrade_legacy(quiz, mdir)
+                try:
+                    clean = clean_quiz(quiz)
+                except (TypeError, AttributeError):
+                    raise ValueError("quiz.json har fel format.")
+                quiz_path = os.path.join(staging, "quiz.json")
+                write_json(quiz_path, clean)
+                if max_bytes is not None:
+                    with os.scandir(mdir) as files:
+                        size = os.path.getsize(quiz_path) + sum(entry.stat().st_size for entry in files)
+                    if size > max_bytes:
+                        raise ImportTooLarge()
+                title = quiz.get("title") or "Importerat quiz"
+                if publish is not None:
+                    return publish(title)
+                qid = self.new_id(title)
+                os.rename(staging, os.path.join(self.quiz_dir, qid))
         return qid
 
     # --- Exempel ----------------------------------------------------------------
@@ -243,6 +328,73 @@ class Library:
 
 def valid_id(qid):
     return bool(qid) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", qid) is not None
+
+
+def bank_dir():
+    return os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "quizbank")
+
+
+def _bank_entry(folder, qid):
+    if not isinstance(qid, str) or not valid_id(qid):
+        return None
+    path = os.path.join(folder, qid + ".json")
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            quiz = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        return None
+
+    def fields(obj, *keys):
+        return isinstance(obj, dict) and obj.keys() == set(keys)
+
+    def text(value, *, allow_empty=False):
+        return (isinstance(value, str) and (allow_empty or bool(value.strip()))
+                and not re.search(r"[\ud800-\udfff]", value))
+
+    if (not fields(quiz, "title", "description", "level", "rounds")
+            or not text(quiz["title"]) or not text(quiz["description"])
+            or quiz["level"] not in ("Lätt", "Medel", "Svår")
+            or not isinstance(quiz["rounds"], list) or not quiz["rounds"]):
+        return None
+    for rnd in quiz["rounds"]:
+        if (not fields(rnd, "title", "type", "instruction", "questions")
+                or rnd["type"] != "trivia" or not text(rnd["title"]) or not text(rnd["instruction"])
+                or not isinstance(rnd["questions"], list) or not rnd["questions"]):
+            return None
+        for q in rnd["questions"]:
+            if (not fields(q, "q", "options", "fact") or not text(q["q"])
+                    or not text(q["fact"], allow_empty=True)
+                    or not isinstance(q["options"], list) or len(q["options"]) != MAX_OPTIONS
+                    or not all(text(o) for o in q["options"])
+                    or len({o.strip().lower() for o in q["options"]}) != MAX_OPTIONS):
+                return None
+    return quiz
+
+
+def bank_list(folder):
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+    rows = []
+    for name in names:
+        if not name.endswith(".json"):
+            continue
+        qid = name[:-5]
+        quiz = _bank_entry(folder, qid)
+        if quiz is not None:
+            rounds = quiz["rounds"]
+            rows.append({"id": qid, "title": quiz["title"], "description": quiz["description"],
+                         "level": quiz["level"], "rounds": len(rounds),
+                         "questions": sum(len(r["questions"]) for r in rounds)})
+    return sorted(rows, key=lambda row: (row["title"].casefold(), row["id"]))
+
+
+def bank_quiz(folder, qid):
+    quiz = _bank_entry(folder, qid)
+    return clean_quiz(quiz) if quiz is not None else None
 
 
 def slug(s):
@@ -334,6 +486,46 @@ def used_media(quiz):
                     out.add(q[key])
             out.update(x for x in (q.get("images") or []) if x)
     return {os.path.basename(str(x)) for x in out}
+
+
+def media_list(quiz: dict, media_dir: str) -> list[dict]:
+    """Befintliga filer i den ordning värdsidan använder dem."""
+    root = os.path.realpath(media_dir)
+    files = {}
+
+    def add(name):
+        if not name or name in files or name != os.path.basename(name):
+            return
+        path = os.path.realpath(os.path.join(root, name))
+        if not path.startswith(root + os.sep):
+            return
+        try:
+            info = os.stat(path)
+        except OSError:
+            return
+        if stat.S_ISREG(info.st_mode):
+            files[name] = {"name": name, "size": info.st_size}
+
+    add(quiz.get("soundcheck"))
+    for rnd in quiz.get("rounds") or []:
+        typ = rnd.get("type")
+        questions = rnd.get("questions") or []
+        for q in questions:
+            if typ == "video":
+                add(quiz.get("background"))
+                add(q.get("video"))
+            elif typ == "image":
+                add(q.get("questionImage") or q.get("image"))
+        for q in questions:
+            if typ == "video":
+                add(q.get("answerImage"))
+            elif typ == "image":
+                add(q.get("image") or q.get("questionImage"))
+            elif typ == "trivia":
+                for name in q.get("images") or []:
+                    add(name)
+    add(quiz.get("outro"))
+    return list(files.values())
 
 
 def cover_images(quiz, media_dir, n=4):

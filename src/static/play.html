@@ -52,6 +52,14 @@
   .opts.small .opt .L { font-size: 20px; }
   .q .mine { font-size: 17px; font-weight: 600; }
   .q .facit { margin-top: 6px; font-size: 14px; color: var(--muted); }
+  .question-image, .answer-media img, .answer-media video { display: block; width: 100%; max-height: 55vh; object-fit: contain; border-radius: 12px; }
+  .question-image, .clip-btn { margin: 4px 0 12px; }
+  .clip-btn { width: 100%; min-height: 52px; font-size: 18px; }
+  .clip-btn.ghost { width: auto; min-height: 44px; padding: 8px 14px; font-size: 14px; }
+  .answer-media { display: grid; gap: 8px; margin-top: 10px; }
+  .answer-media audio { width: 100%; }
+  .q .song, .q .fact { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .q .song { font-weight: 700; }
   .badge { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
   .badge.ok { background: rgba(51,227,154,.15); }
   .badge.bad { background: rgba(255,93,108,.15); }
@@ -89,25 +97,109 @@
   <button class="leave hidden" id="leave">Byt lag / logga ut</button>
 </main>
 <div class="conn hidden" id="conn">Tappade anslutningen – försöker igen…</div>
+<audio id="clipAudio" preload="auto"></audio>
 
 <script>
 const $ = (s) => document.querySelector(s);
 const view = $("#view");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BASE = (location.pathname.match(/^\/r\/[A-Za-z]{4}/) || [""])[0];
+const TOKEN_KEY = BASE ? `mq_token_${BASE.slice(3).toUpperCase()}` : "mq_token";
 let token = null;
-try { token = localStorage.getItem("mq_token"); } catch (e) {}
+try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
 let state = null, version = 0, renderedKey = "", pollId = 0;
+const clipAudio = $("#clipAudio");
+let clip = null, clipStep = "";
+
+function mediaUrl(r, q, slot) {
+  return `${BASE}/api/m/${r}-${q}-${slot}?token=${encodeURIComponent(token)}`;
+}
+
+function stopClip() {
+  clipStep = "";
+  if (!clip) return;
+  clip = null;
+  clipAudio.pause();
+  clipAudio.removeAttribute("src");
+  clipAudio.load();
+}
+
+function syncClipButtons() {
+  view.querySelectorAll(".clip-btn").forEach((btn) => {
+    const active = clip?.q === +btn.dataset.clip;
+    if (active && !clipAudio.paused) btn.textContent = "Pausa";
+    else if (active && clip.blocked) btn.textContent = "Tryck för att spela";
+    else if (active && clip.failed) btn.textContent = "Försök spela igen";
+    else btn.textContent = btn.classList.contains("ghost") ? "Spela igen" : "Spela låten";
+  });
+}
+
+function playClip(r, q, replay = false) {
+  if (clip?.q !== q.q) {
+    const [start, end] = q.media.trim || [0, null];
+    clip = { q: q.q, start, end };
+    clipAudio.src = mediaUrl(r, q.q, "clip");
+  } else if (!clipAudio.paused) {
+    clipAudio.pause();
+    return;
+  } else if (clipAudio.error) {
+    clipAudio.load();
+  } else if (replay || clipAudio.ended || (clip.end !== null && clipAudio.currentTime >= clip.end)) {
+    clipAudio.currentTime = clip.start;
+  }
+  const attempt = clip;
+  clip.blocked = clip.failed = false;
+  clipAudio.play().catch((err) => {
+    if (clip !== attempt || !clipAudio.paused || err.name === "AbortError") return;
+    clip.blocked = err.name === "NotAllowedError";
+    clip.failed = !clip.blocked;
+    syncClipButtons();
+  });
+  syncClipButtons();
+}
+
+clipAudio.addEventListener("loadedmetadata", () => {
+  if (clip?.start) clipAudio.currentTime = clip.start;
+});
+clipAudio.addEventListener("timeupdate", () => {
+  if (clip && clip.end !== null && clipAudio.currentTime >= clip.end) clipAudio.pause();
+});
+["play", "pause", "ended"].forEach((event) => clipAudio.addEventListener(event, syncClipButtons));
+
+function stopAnswerMedia() {
+  view.querySelectorAll("audio, video").forEach((el) => el.pause());
+}
+
+function show(html) {
+  stopAnswerMedia();
+  view.innerHTML = html;
+}
 
 function setToken(t) {
+  if (token !== t) {
+    stopClip();
+    stopAnswerMedia();
+  }
   token = t;
-  try { t ? localStorage.setItem("mq_token", t) : localStorage.removeItem("mq_token"); } catch (e) {}
+  try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {}
 }
 
 async function poll(myId) {
   let delay = 1000;
   while (myId === pollId) {
     try {
-      const r = await fetch(`/api/state?v=${version}&token=${encodeURIComponent(token || "")}`, { cache: "no-store" });
+      const r = await fetch(`${BASE}/api/state?v=${version}&token=${encodeURIComponent(token || "")}`, { cache: "no-store" });
+      if (BASE && r.status === 404) {
+        const d = await r.json().catch(() => ({}));
+        if (myId !== pollId) return;
+        $("#conn").classList.add("hidden");
+        $("#teamName").classList.add("hidden");
+        $("#leave").classList.add("hidden");
+        stopClip();
+        show('<div class="wait card"><p class="err" role="alert"></p><p><a class="muted" href="/">Ange en ny kod</a></p></div>');
+        view.querySelector(".err").textContent = d.error || "Quizet hittades inte. Kontrollera koden.";
+        return;
+      }
       if (!r.ok) throw new Error(r.status);
       const s = await r.json();
       $("#conn").classList.add("hidden");
@@ -131,10 +223,11 @@ function render() {
   $("#teamName").textContent = s.team ? `${s.team.emoji ? s.team.emoji + " " : ""}${s.team.name}` : "";
   $("#teamName").classList.toggle("hidden", !s.team);
   $("#leave").classList.toggle("hidden", !s.team);
+  if (s.kind !== "question" || !s.team || !token || !s.phones) stopClip();
   if (s.kind === "idle") {
     if (renderedKey === "idle") return;
     renderedKey = "idle";
-    view.innerHTML = wait("Inget quiz just nu", "Quizmastern har inte startat något quiz ännu. Sidan uppdateras av sig själv.");
+    show(wait("Inget quiz just nu", "Quizmastern har inte startat något quiz ännu. Sidan uppdateras av sig själv."));
     return;
   }
   if (!token || !s.team) return renderJoin();
@@ -142,13 +235,15 @@ function render() {
   if (s.kind === "question") return renderAnswering(s);
   flashResult(s);
   if (s.kind === "final" && s.pending) {
-    if (renderedKey === "pending") return;
-    renderedKey = "pending";
-    view.innerHTML = wait("Snart vet vi!", "Håll utkik på storskärmen – vinnaren avslöjas nu.");
+    const key = `pending-${Boolean(s.phones)}`;
+    if (renderedKey === key) return;
+    renderedKey = key;
+    show(wait("Snart vet vi!", s.phones ? "Resultatet visas här när quizmastern har avslöjat vinnaren." :
+      "Håll utkik på storskärmen – vinnaren avslöjas nu."));
     return;
   }
   // Bygg bara om vyn när innehållet ändrats, så att fokus och scroll ligger kvar.
-  const key = JSON.stringify([s.kind, s.round, s.current, s.questions, s.scores, s.me]);
+  const key = JSON.stringify([s.kind, s.round, s.current, s.questions, s.scores, s.me, s.phones]);
   if (key === renderedKey) return;
   renderedKey = key;
 
@@ -156,30 +251,37 @@ function render() {
   switch (s.kind) {
     case "soundcheck":
     case "lobby":
-      view.innerHTML = wait(`Välkommen, ${esc(s.team.name)}!`, "Ni är anslutna. Quizet startar snart – titta på storskärmen.");
+      show(wait(`Välkommen, ${s.team.name}!`, s.phones ? "Ni är anslutna. Quizet visas här när det startar." :
+        "Ni är anslutna. Quizet startar snart – titta på storskärmen."));
       break;
     case "rules":
-      view.innerHTML = `<h2 class="display">Regler</h2><ol class="rules card">${s.rules.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`;
+      show(`<h2 class="display">Regler</h2><ol class="rules card">${s.rules.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`);
       break;
     case "rounds":
-      view.innerHTML = `<h2 class="display">Rundorna</h2><ol class="rules card">${s.rounds.map((x) => `<li><b>${esc(x.title)}</b> – ${x.count} frågor</li>`).join("")}</ol>`;
+      show(`<h2 class="display">Rundorna</h2><ol class="rules card">${s.rounds.map((x) => `<li><b>${esc(x.title)}</b> – ${x.count} frågor</li>`).join("")}</ol>`);
       break;
     case "round_intro":
-      view.innerHTML = roundHead(r) + wait(r.instruction, "Frågorna dyker upp här en i taget. Ni kan ändra era svar ända tills rundan låses.");
+      show(roundHead(r) + wait(r.instruction, "Frågorna dyker upp här en i taget. Ni kan ändra era svar ända tills rundan låses."));
       break;
     case "answers_intro":
-    case "answer":
-      view.innerHTML = roundHead(r, "Facit") +
-        `<p class="note" style="margin:0 0 14px">Svaren är låsta. Facit visas på storskärmen.</p>` +
-        `<div class="qlist">${s.questions.map((q) => resultCard(q, s.kind === "answer" && q.q === s.current)).join("")}</div>`;
+    case "answer": {
+      const questions = [...s.questions];
+      if (s.phones && s.kind === "answer") {
+        const index = questions.findIndex((q) => q.q === s.current);
+        if (index > 0) questions.unshift(...questions.splice(index, 1));
+      }
+      show(roundHead(r, "Facit") +
+        `<p class="note" style="margin:0 0 14px">Svaren är låsta. ${s.phones ? "Facit visas här efter avslöjandet." : "Facit visas på storskärmen."}</p>` +
+        `<div class="qlist">${questions.map((q) => resultCard(q, s.kind === "answer" && q.q === s.current, r.n - 1)).join("")}</div>`);
       break;
+    }
     case "scores":
     case "final":
     case "thanks":
-      view.innerHTML = scores(s);
+      show(scores(s));
       break;
     default:
-      view.innerHTML = wait("Vänta…", "");
+      show(wait("Vänta…", ""));
   }
 }
 
@@ -216,7 +318,19 @@ function optionButtons(q, { chosen, disabled, small, reveal }) {
     return `<button class="opt ${cls}" data-o="${esc(o)}" ${disabled ? "disabled" : ""}><span class="L">${LETTERS[i]}</span><span>${esc(o)}</span></button>`;
   }).join("")}</div>`;
 }
-function resultCard(q, current) {
+function answerMedia(r, q) {
+  const m = q.amedia;
+  if (!m) return "";
+  const images = Array.from({ length: m.images || 0 }, (_, i) =>
+    `<img loading="lazy" src="${mediaUrl(r, q.q, "a" + i)}" alt="Facitbild">`).join("");
+  const cover = m.cover ? `<img loading="lazy" src="${mediaUrl(r, q.q, "cover")}" alt="Omslag">` : "";
+  const url = mediaUrl(r, q.q, "video");
+  const player = m.video === "video" ? `<video controls playsinline preload="none" src="${url}"></video>` :
+    m.video === "audio" ? `<audio controls preload="none" src="${url}"></audio>` : "";
+  return `<div class="answer-media">${images}${cover}${player}</div>`;
+}
+
+function resultCard(q, current, r) {
   const has = "facit" in q;
   const badge = has ? (q.correct ? `<span class="badge ok">✓ Rätt</span>` : `<span class="badge bad">✗ Fel</span>`) : `<span class="st">väntar på facit</span>`;
   const body = q.options
@@ -226,7 +340,10 @@ function resultCard(q, current) {
     <div class="lbl"><span>${esc(q.label)}</span>${badge}</div>
     ${q.text ? `<p class="txt muted">${esc(q.text)}</p>` : ""}
     ${body}
-    ${has ? `<div class="facit">Facit: ${esc(q.facit)}</div>` : ""}
+    ${has ? `<div class="facit">Facit: ${esc(q.facit)}</div>
+      ${q.song ? `<p class="song">${esc(q.song)}</p>` : ""}
+      ${q.fact ? `<p class="fact muted">${esc(q.fact)}</p>` : ""}
+      ${answerMedia(r, q)}` : ""}
   </div>`;
 }
 function scores(s) {
@@ -234,7 +351,7 @@ function scores(s) {
   const me = s.me ? `<div class="meplace card"><div class="muted">Ni ligger på plats</div>
       <div class="display grad">${s.me.place} av ${s.me.of}</div><div>${s.me.total} poäng</div></div>` : "";
   const rows = (s.scores || []).map((x) => `<div class="row card ${s.team && x.name === s.team.name ? "me" : ""}">
-      <span class="pl">${x.place}</span><span class="nm">${x.emoji ? x.emoji + " " : ""}${esc(x.name)}</span><span class="pt">${x.total} p</span></div>`).join("");
+      <span class="pl">${x.place}</span><span class="nm">${x.emoji ? esc(x.emoji) + " " : ""}${esc(x.name)}</span><span class="pt">${x.total} p</span></div>`).join("");
   const thanks = s.kind === "thanks" ? `<p class="note">Tack för att ni spelade!</p>` : "";
   return `<h2 class="display">${title}</h2>${me}<div class="score">${rows}</div>${thanks}`;
 }
@@ -244,22 +361,37 @@ function scores(s) {
 const pending = {};
 function renderAnswering(s) {
   const r = s.round;
-  const key = JSON.stringify(["question", r.n, s.questions.map((q) => [q.q, q.text, q.options])]);
+  const key = JSON.stringify(["question", r.n, s.current, s.phones,
+    s.phones ? token : null, s.questions.map((q) => [q.q, q.text, q.options, q.media])]);
   if (key !== renderedKey) {
     renderedKey = key;
     const qs = [...s.questions].reverse();
-    view.innerHTML = roundHead(r) + `<div class="qlist">${qs.map((q) => `
+    show(roundHead(r) + `<div class="qlist">${qs.map((q) => `
       <div class="q card ${q.q === s.current ? "current" : ""}">
         <div class="lbl"><span>${esc(q.label)}</span><span class="st" id="st-${q.q}"></span></div>
         ${q.text ? `<p class="txt">${esc(q.text)}</p>` : ""}
+        ${s.phones && q.q === s.current && q.media?.q ? `<img class="question-image" src="${mediaUrl(r.n - 1, q.q, "q")}" alt="Frågebild">` : ""}
+        ${s.phones && q.media?.clip ? `<button type="button" class="btn clip-btn ${q.q === s.current ? "" : "ghost"}" data-clip="${q.q}">${q.q === s.current ? "Spela låten" : "Spela igen"}</button>` : ""}
         ${optionButtons(q, { chosen: null, small: q.q !== s.current })}
       </div>`).join("")}</div>
-      <p class="note">Tryck på det alternativ ni tror är rätt. Ni kan ändra er tills rundan låses.</p>`;
+      <p class="note">Tryck på det alternativ ni tror är rätt. Ni kan ändra er tills rundan låses.</p>`);
+    view.querySelectorAll(".clip-btn").forEach((btn) => {
+      const q = s.questions.find((item) => item.q === +btn.dataset.clip);
+      btn.addEventListener("click", () => playClip(r.n - 1, q, q.q !== s.current));
+    });
     view.querySelectorAll(".opts").forEach((box) => {
       const q = +box.dataset.q;
       box.querySelectorAll(".opt").forEach((btn) => btn.addEventListener("click", () => choose(r.n - 1, q, btn.dataset.o)));
     });
   }
+  const current = s.phones && s.questions.find((q) => q.q === s.current && q.media?.clip);
+  const step = current ? `${s.session}/${r.n}/${current.q}` : "";
+  if (step !== clipStep) {
+    stopClip();
+    clipStep = step;
+    if (current) playClip(r.n - 1, current);
+  }
+  syncClipButtons();
   for (const q of s.questions) {
     const chosen = q.q in pending ? pending[q.q] : q.answer;
     view.querySelectorAll(`.opts[data-q="${q.q}"] .opt`).forEach((b) => b.classList.toggle("sel", b.dataset.o === chosen));
@@ -279,7 +411,7 @@ async function save(r, q) {
   const option = pending[q];
   if (st) { st.textContent = "sparar…"; st.dataset.err = ""; }
   try {
-    const res = await fetch("/api/answer", { method: "POST", headers: { "Content-Type": "application/json" },
+    const res = await fetch(BASE + "/api/answer", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, r, q, text: option }) });
     const d = await res.json().catch(() => ({}));
     if (pending[q] !== option) return;          // ett nyare val är på väg
@@ -296,17 +428,17 @@ async function save(r, q) {
 function renderJoin() {
   if (renderedKey === "join") return;
   renderedKey = "join";
-  view.innerHTML = `
+  show(`
     <h1 class="display grad">${esc(state && state.title ? state.title : "Välkommen till musikquizet!")}</h1>
     <p class="muted">Ett lag = en mobil. Skriv in ert lagnamn för att vara med.</p>
     <form class="join card" id="joinForm">
       <label for="name">Lagnamn</label>
       <input id="name" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="T.ex. Bandet utan namn" required>
       <label style="margin-top:14px">Välj lagets symbol</label>
-      <div class="emojis" id="emojis">${(state.emojis || []).map((e) => `<button type="button" class="emo" data-e="${e}">${e}</button>`).join("")}</div>
+    <div class="emojis" id="emojis">${(state.emojis || []).map((e) => `<button type="button" class="emo" data-e="${esc(e)}">${esc(e)}</button>`).join("")}</div>
       <button class="btn" type="submit">Gå med</button>
       <p class="err" id="err"></p>
-    </form>`;
+    </form>`);
   const emos = [...view.querySelectorAll(".emo")];
   let emoji = emos.length ? emos[Math.floor(Math.random() * emos.length)].dataset.e : "";
   const pick = (e) => emos.forEach((b) => b.classList.toggle("sel", b.dataset.e === e));
@@ -317,7 +449,7 @@ function renderJoin() {
     const btn = e.target.querySelector("button");
     btn.disabled = true; $("#err").textContent = "";
     try {
-      const res = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" },
+      const res = await fetch(BASE + "/api/join", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: $("#name").value, emoji }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Något gick fel.");

@@ -1,0 +1,155 @@
+{
+  "title": "Sommarplågor och sommarhits",
+  "description": "Svenska sommarklassiker, internationella sommarplågor och festivalsommarens historia. Sol, vind och kluriga frågor.",
+  "level": "Lätt",
+  "rounds": [
+    {
+      "title": "Svensk sommarkänsla",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilket band gjorde ”Sommartider”?",
+          "options": ["Gyllene Tider", "Roxette", "Docenterna", "Noice"],
+          "fact": "Per Gessle skrev låten. Han har sagt att den inte var någon jättehit från början, utan att den växte med åren."
+        },
+        {
+          "q": "Till vilken sång dansar man hoppande på huk runt midsommarstången?",
+          "options": ["Små grodorna", "Prästens lilla kråka", "Morsgrisar", "Vi äro musikanter"],
+          "fact": "Dansleken hör främst till midsommar, men den dyker ibland upp när man dansar ut julen på tjugondedag jul."
+        },
+        {
+          "q": "Vem skrev och sjöng ”Sommaren är kort”?",
+          "options": ["Tomas Ledin", "Per Gessle", "Magnus Uggla", "Lasse Holm"],
+          "fact": "Låten finns på albumet Gränslös och nådde som bäst sjunde plats på den svenska singellistan."
+        },
+        {
+          "q": "Vem skrev ”Sjösala vals”?",
+          "options": ["Evert Taube", "Lasse Dahlquist", "Cornelis Vreeswijk", "Nils Ferlin"],
+          "fact": "Visan gavs ut första gången 1941. Sjösala var familjen Taubes sommarhus från 1937."
+        },
+        {
+          "q": "Vem skrev musiken till ”Sol, vind och vatten”?",
+          "options": ["Ted Gärdestad", "Tomas Ledin", "Pugh Rogefeldt", "Lasse Berghagen"],
+          "fact": "Texten skrev brodern Kenneth. Lena Andersson spelade in låten först och gav ut den som singel i oktober 1972."
+        },
+        {
+          "q": "Vilket år släpptes både ”Sommartider” och ”Sommaren är kort”?",
+          "options": ["1982", "1979", "1985", "1988"],
+          "fact": "Tomas Ledins låt kom i maj och Gyllene Tiders singel den 18 juni samma år."
+        }
+      ]
+    },
+    {
+      "title": "Världens sommarplågor",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Från vilket land kommer duon Los del Río, som gjorde ”Macarena”?",
+          "options": ["Spanien", "Mexiko", "Argentina", "Colombia"],
+          "fact": "Låten spelades ursprungligen in för deras album A mí me gusta från 1993."
+        },
+        {
+          "q": "Vem sjöng ”Despacito” tillsammans med Daddy Yankee?",
+          "options": ["Luis Fonsi", "Enrique Iglesias", "Ricky Martin", "Marc Anthony"],
+          "fact": "Den blev den första spanskspråkiga ettan på Billboardlistan i USA sedan ”Macarena” 1996 och låg etta i 16 veckor."
+        },
+        {
+          "q": "Vilken video blev först på YouTube med en miljard visningar?",
+          "options": ["Gangnam Style", "Baby", "Despacito", "Party Rock Anthem"],
+          "fact": "PSY:s video passerade miljardgränsen den 21 december 2012."
+        },
+        {
+          "q": "Vilken grupp hade världshiten ”Lambada” 1989?",
+          "options": ["Kaoma", "Gipsy Kings", "Los del Río", "Boney M."],
+          "fact": "Gruppen var fransk-brasiliansk med den brasilianska sångerskan Loalwa Braz. Videon spelades in på en strand i Bahia."
+        },
+        {
+          "q": "Lou Bega samplade ”Mambo No. 5” 1999. Vem gjorde originalet 1949?",
+          "options": ["Pérez Prado", "Tito Puente", "Xavier Cugat", "Celia Cruz"],
+          "fact": "Dámaso Pérez Prado kom från Kuba. Lou Begas version nådde tredjeplatsen på Billboardlistan i USA."
+        },
+        {
+          "q": "Från vilket land kom gruppen O-Zone, som gjorde ”Dragostea din tei”?",
+          "options": ["Moldavien", "Rumänien", "Ukraina", "Bulgarien"],
+          "fact": "Låten sjungs på rumänska och släpptes 2003. Gruppen bildades 1999 av Dan Balan."
+        }
+      ]
+    },
+    {
+      "title": "Sol, sand och kuriosa",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Från vilken film kommer duetten ”Summer Nights”?",
+          "options": ["Grease", "Dirty Dancing", "Footloose", "Saturday Night Fever"],
+          "fact": "John Travolta och Olivia Newton-John spelade Danny och Sandy i filmen från 1978."
+        },
+        {
+          "q": "Vem sjöng ”Summer of '69”?",
+          "options": ["Bryan Adams", "Bruce Springsteen", "Tom Petty", "John Mellencamp"],
+          "fact": "Han skrev låten med Jim Vallance. Den finns på albumet Reckless från 1984."
+        },
+        {
+          "q": "Vilket band hade en världshit med ”In the Summertime” 1970?",
+          "options": ["Mungo Jerry", "The Kinks", "T. Rex", "Creedence Clearwater Revival"],
+          "fact": "Det var bandets debutsingel, och den låg etta i sju veckor i Storbritannien."
+        },
+        {
+          "q": "Beach Boys ”Surfin' U.S.A.” bygger på melodin till en låt av vem?",
+          "options": ["Chuck Berry", "Little Richard", "Buddy Holly", "Bo Diddley"],
+          "fact": "Förlagan är ”Sweet Little Sixteen”. I dag står Chuck Berry som upphovsman bredvid Brian Wilson."
+        },
+        {
+          "q": "Bananarama hade en hit med ”Cruel Summer” 1983. Vem har en helt annan låt med samma namn?",
+          "options": ["Taylor Swift", "Dua Lipa", "Katy Perry", "Ariana Grande"],
+          "fact": "Låten kom på albumet Lover 2019 men släpptes som singel först 2023, sedan den blivit viral under Eras Tour."
+        },
+        {
+          "q": "George Gershwins ”Summertime” skrevs för vilket scenverk från 1935?",
+          "options": ["Porgy and Bess", "Show Boat", "West Side Story", "Oklahoma!"],
+          "fact": "Texten skrevs av DuBose Heyward, som också skrev romanen Porgy som operan bygger på."
+        }
+      ]
+    },
+    {
+      "title": "Festivalsommar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken av dessa festivaler hålls i Danmark?",
+          "options": ["Roskilde Festival", "Way Out West", "Sweden Rock Festival", "Hultsfredsfestivalen"],
+          "fact": "Roskilde är Nordens största musikfestival och en av de största i Europa."
+        },
+        {
+          "q": "I vilken stad hålls festivalen Way Out West?",
+          "options": ["Göteborg", "Stockholm", "Malmö", "Umeå"],
+          "fact": "Den första festivalen hölls i Slottsskogen i augusti 2007."
+        },
+        {
+          "q": "I vilket land hålls Glastonburyfestivalen?",
+          "options": ["England", "Skottland", "Wales", "Irland"],
+          "fact": "Den första festivalen hölls 1970 på Michael Eavis gård nära byn Pilton i Somerset och hette då Pilton Festival."
+        },
+        {
+          "q": "Utanför vilken stad i Blekinge hålls Sweden Rock Festival?",
+          "options": ["Sölvesborg", "Karlshamn", "Karlskrona", "Ronneby"],
+          "fact": "Den hette Karlshamn Rock Festival när den 1998 flyttade till Norje utanför Sölvesborg. Året efter fick den sitt nuvarande namn."
+        },
+        {
+          "q": "Vilket år hölls Hultsfredsfestivalen första gången som en renodlad rockfestival?",
+          "options": ["1986", "1979", "1992", "1995"],
+          "fact": "Första året spelade ett 25-tal band och artister, bland andra Erasure och Nils Lofgren. Åren innan hade arrangörerna ordnat fredsfestivaler på orten."
+        },
+        {
+          "q": "Vilket år började allsångstraditionen på Skansen?",
+          "options": ["1935", "1955", "1974", "1919"],
+          "fact": "Sven Lilja ledde allsången fram till 1950. Lasse Berghagens ”Stockholm i mitt hjärta” blev signaturmelodi när han tog över 1994."
+        }
+      ]
+    }
+  ]
+}

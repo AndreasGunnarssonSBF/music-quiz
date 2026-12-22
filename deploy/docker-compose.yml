@@ -1,0 +1,52 @@
+# Musikquiz i webbläge på Mac Studio: appen och dess SSO-grind i samma Compose-projekt.
+# Körs från repots rot: docker compose -f deploy/docker-compose.yml up -d --build
+# Hemligheterna ligger i deploy/.env (chmod 600, aldrig i git). Namnen finns i deploy/env.example.
+# Kör inte "docker compose config" utan --no-interpolate: då skrivs hemligheterna ut.
+name: musikquiz2
+
+services:
+  musikquiz2:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: sbf/musikquiz:3.0
+    container_name: sbf-musikquiz2
+    # Bara spelporten publiceras. Quizmasterporten 8081 får ALDRIG en värdport: den nås bara av grinden nedan.
+    ports:
+      - "127.0.0.1:3102:8080"
+    environment:
+      MUSIKQUIZ_QUIZ_URL: "https://quiz.sbfgid.se"
+      MUSIKQUIZ_PLAY_URL: "https://spela.sbfgid.se"
+      MUSIKQUIZ_AI_KEY: "${MUSIKQUIZ_AI_KEY:-}"
+    volumes:
+      - "${MUSIKQUIZ_DATA_DIR:-/Users/1admin/srv/musikquiz-data}:/data"
+    # Utväg om uid 10001 inte får skriva i datamappen genom Colima (se docs/drift.md):
+    # user: "501:20"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    labels:
+      com.sbfgid.service: "musikquiz2"
+      com.sbfgid.owner: "Andreas Gunnarsson"
+      com.sbfgid.url: "https://quiz.sbfgid.se"
+
+  sso:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
+    container_name: musikquiz-sso
+    command: ["--config=/etc/oauth2-proxy.cfg"]
+    ports:
+      - "127.0.0.1:4204:4180"
+    volumes:
+      - "./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro"
+    environment:
+      OAUTH2_PROXY_CLIENT_ID: "${OAUTH2_PROXY_CLIENT_ID:?saknas i deploy/.env}"
+      OAUTH2_PROXY_CLIENT_SECRET: "${OAUTH2_PROXY_CLIENT_SECRET:?saknas i deploy/.env}"
+      OAUTH2_PROXY_COOKIE_SECRET: "${OAUTH2_PROXY_COOKIE_SECRET:?saknas i deploy/.env}"
+      OAUTH2_PROXY_OIDC_ISSUER_URL: "https://login.microsoftonline.com/${ENTRA_TENANT_ID:?saknas i deploy/.env}/v2.0"
+    security_opt:
+      - "no-new-privileges:true"
+    depends_on:
+      - musikquiz2
+    restart: unless-stopped

@@ -23,6 +23,7 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$Dist\Musikquiz", "$D
 & "$Work\venv\Scripts\pyinstaller.exe" --noconfirm --clean --windowed --name Musikquiz `
   --icon "$Root\assets\icon.png" `
   --add-data "$Root\src\static;static" `
+  --add-data "$Root\src\quizbank;quizbank" `
   --add-binary "$Cf;bin" `
   --paths "$Root\src" `
   --distpath "$Dist" --workpath "$Work\pyi" --specpath "$Work" `

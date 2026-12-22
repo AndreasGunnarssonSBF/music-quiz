@@ -1,0 +1,59 @@
+{
+  "title": "Musikrekord och kuriosa",
+  "description": "Mest sålda, längst på listorna och flest priser. Ett klurigt quiz om musikhistoriens rekord, från Thriller till Taylor Swift.",
+  "level": "Svår",
+  "rounds": [
+    {
+      "title": "Sålda i miljoner",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket album räknas som världens mest sålda genom tiderna?", "options": ["Thriller", "Back in Black", "The Bodyguard", "Bat Out of Hell"], "fact": "Guinness rekordbok utsåg Michael Jacksons album från 1982 till världens mest sålda redan i februari 1984." },
+        { "q": "Vilken grupp räknar Guinness rekordbok som världens mest sålda grupp?", "options": ["The Beatles", "ABBA", "Queen", "The Rolling Stones"], "fact": "Skivbolaget EMI uppskattade att Beatles sålt över en miljard exemplar, en siffra som Guinness godtar." },
+        { "q": "Vilken låt räknas som världens mest sålda singel?", "options": ["White Christmas", "Candle in the Wind 1997", "Rock Around the Clock", "We Are the World"], "fact": "Bing Crosbys inspelning från 1942 har sålt uppskattningsvis 50 miljoner exemplar. Irving Berlin skrev låten till filmen Holiday Inn." },
+        { "q": "Vilken låt låg rekordlånga 14 veckor som etta på amerikanska Billboard Hot 100 åren 1992–1993?", "options": ["I Will Always Love You", "End of the Road", "I'd Do Anything for Love", "Whoomp! (There It Is)"], "fact": "Dolly Parton skrev låten 1973 och hade själv en hit med den 1974, långt innan Whitney Houstons version." },
+        { "q": "Vilket album var världens mest sålda innan Michael Jacksons Thriller gick förbi?", "options": ["Saturday Night Fever", "Abbey Road", "Hotel California", "Purple Rain"], "fact": "Bee Gees står för det mesta av musiken på soundtracket, som har sålt över 40 miljoner exemplar." },
+        { "q": "Vilken soloartist hade i slutet av 2026 flest ettor på amerikanska Billboard Hot 100?", "options": ["Mariah Carey", "Madonna", "Rihanna", "Whitney Houston"], "fact": "Hon hade 19 ettor, den 19:e med All I Want for Christmas Is You 2019. Bara The Beatles hade fler, med 20." }
+      ]
+    },
+    {
+      "title": "Listornas långkörare",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket år startade Svensktoppen i Sveriges Radio?", "options": ["1962", "1958", "1969", "1975"], "fact": "Den första ettan var Midnattstango med Lasse Lönndahl." },
+        { "q": "Vilken låt låg 16 veckor i rad som etta på brittiska singellistan 1991?", "options": ["(Everything I Do) I Do It for You", "Love Is All Around", "Bohemian Rhapsody", "Unchained Melody"], "fact": "Bryan Adams slog det gamla rekordet på elva veckor i rad. Låten kom från filmen Robin Hood: Prince of Thieves." },
+        { "q": "Vilket album är det mest sålda någonsin i Storbritannien?", "options": ["Greatest Hits med Queen", "ABBA Gold", "Sgt. Pepper's Lonely Hearts Club Band", "(What's the Story) Morning Glory?"], "fact": "År 2022 blev samlingen från 1981 det första albumet som nått sju miljoner sålda exemplar i Storbritannien." },
+        { "q": "Vilket album blev 2021 det första att ligga 1 000 veckor på brittiska albumlistan?", "options": ["ABBA Gold", "Greatest Hits med Queen", "Legend", "Rumours"], "fact": "Samlingen kom 1992 och gick upp till förstaplatsen igen 2008, när filmen Mamma Mia! hade premiär." },
+        { "q": "Vilken låt blev 2019 den första att ligga 19 veckor i rad som etta på amerikanska Billboard Hot 100?", "options": ["Old Town Road", "Despacito", "One Sweet Day", "Uptown Funk"], "fact": "Lil Nas X slog rekordet på 16 veckor som One Sweet Day och Despacito delade. Hitversionen var en remix med Billy Ray Cyrus." },
+        { "q": "Vilken låt satte rekord med 112 veckor totalt på amerikanska Billboard Hot 100?", "options": ["Lose Control", "Heat Waves", "Blinding Lights", "Radioactive"], "fact": "Teddy Swims låt började på plats 99 och klättrade i 32 veckor innan den blev etta i mars 2024, den längsta klättringen någonsin." }
+      ]
+    },
+    {
+      "title": "Priser och statyetter",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken artist blev 2023 den som vunnit flest Grammys genom tiderna?", "options": ["Beyoncé", "Taylor Swift", "Quincy Jones", "Michael Jackson"], "fact": "Hon gick förbi dirigenten Georg Solti, som vann 31 Grammys mellan 1963 och 1998." },
+        { "q": "Vilken artist blev 2024 först med att vinna Grammy för Årets album fyra gånger?", "options": ["Taylor Swift", "Adele", "Billie Eilish", "Bruno Mars"], "fact": "Tidigare delade Frank Sinatra, Paul Simon och Stevie Wonder rekordet med tre vinster var." },
+        { "q": "Vilken artist har vunnit Oscar för bästa sång både för en Bondlåt och för en låt till filmen Barbie?", "options": ["Billie Eilish", "Adele", "Dua Lipa", "Sam Smith"], "fact": "Med vinsten 2024 blev hon, 22 år gammal, den yngsta som vunnit två Oscars. Brodern Finneas skrev låtarna med henne." },
+        { "q": "Vem grundade Polarpriset, som delades ut första gången 1992?", "options": ["Stig ”Stikkan” Anderson", "Benny Andersson", "Björn Ulvaeus", "Max Martin"], "fact": "De första pristagarna var Paul McCartney och de tre baltiska staterna Estland, Lettland och Litauen." },
+        { "q": "Vem vann den allra första Grammyn för Årets album?", "options": ["Henry Mancini", "Frank Sinatra", "Ella Fitzgerald", "Perry Como"], "fact": "Han vann med The Music from Peter Gunn. Senare skrev han bland annat Rosa Pantern-temat och \"Moon River\"." },
+        { "q": "Vilken svensk låtskrivare gick i mars 2024 förbi John Lennon i antal skrivna ettor på amerikanska Billboard Hot 100?", "options": ["Max Martin", "Shellback", "Denniz Pop", "Benny Andersson"], "fact": "Det var hans 27:e etta. Bland låtskrivare hade då bara Paul McCartney fler, med 32." }
+      ]
+    },
+    {
+      "title": "Udda rekord",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilket land grundades strömningstjänsten Spotify 2006?", "options": ["Sverige", "Norge", "Danmark", "Finland"], "fact": "Grundarna var Daniel Ek och Martin Lorentzon, och tjänsten lanserades i oktober 2008." },
+        { "q": "Vilken artist spelade på nyårsafton 1994 inför 3,5 miljoner människor på stranden Copacabana i Rio?", "options": ["Rod Stewart", "Madonna", "The Rolling Stones", "Elton John"], "fact": "Guinness räknade det som den största publiken någonsin på en gratis rockkonsert. Samma år valdes han in i Rock and Roll Hall of Fame." },
+        { "q": "Vilken låt blev vid nyåret 2023 den mest strömmade på Spotify genom tiderna?", "options": ["Blinding Lights", "Shape of You", "Someone You Loved", "Dance Monkey"], "fact": "The Weeknds låt skrevs av honom tillsammans med bland andra svenskarna Max Martin och Oscar Holter." },
+        { "q": "Vilken turné blev den första i historien att dra in över två miljarder dollar?", "options": ["The Eras Tour", "Divide Tour", "Farewell Yellow Brick Road", "Renaissance World Tour"], "fact": "Taylor Swifts turné avslutades i december 2024 och drog in omkring 2,07 miljarder dollar." },
+        { "q": "Taylor Swifts All Too Well (10 Minute Version) slog 2021 ett rekord på Billboard Hot 100. Vilket?", "options": ["Längsta låten som blivit etta", "Snabbast till en miljard strömningar", "Flest veckor som etta", "Flest medverkande artister"], "fact": "Den tio minuter långa låten slog rekordet från Don McLeans American Pie, som var etta 1972." },
+        { "q": "Ett orgelverk av John Cage spelas i en kyrka i Halberstadt i Tyskland. Hur länge ska framförandet pågå?", "options": ["639 år", "63 år", "6 dygn", "99 år"], "fact": "Framförandet startade 2001 och ska avslutas 2640. Tonerna byts bara med flera års mellanrum." }
+      ]
+    }
+  ]
+}

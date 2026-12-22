@@ -1,0 +1,59 @@
+{
+  "title": "Musik på 60-talet",
+  "description": "Beatles, Woodstock, Hep Stars och Motown – ett svängigt quiz om decenniet då popen tog över världen.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Brittisk invasion",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Från vilken stad kom The Beatles?", "options": ["Liverpool", "Manchester", "London", "Birmingham"], "fact": "Beatles spelade 292 gånger på Cavern Club i Liverpool mellan 1961 och 1963. Sista spelningen där var den 3 augusti 1963." },
+        { "q": "Vem var sångare i The Rolling Stones?", "options": ["Mick Jagger", "Keith Richards", "Brian Jones", "Charlie Watts"], "fact": "Bandnamnet kommer från Muddy Waters blueslåt \"Rollin' Stone\". Brian Jones såg skivan på golvet när en journalist frågade vad bandet hette." },
+        { "q": "Vilket band släppte \"My Generation\" 1965?", "options": ["The Who", "The Kinks", "The Animals", "The Yardbirds"], "fact": "Låten nådde andra plats i Storbritannien. Högre än så kom The Who aldrig på den brittiska singellistan." },
+        { "q": "Vilket band toppade både den brittiska och den amerikanska listan 1964 med \"The House of the Rising Sun\"?", "options": ["The Animals", "The Kinks", "The Hollies", "Herman's Hermits"], "fact": "Låten är en gammal amerikansk folkvisa. Den äldsta kända inspelningen gjordes 1933, då under namnet \"Rising Sun Blues\"." },
+        { "q": "Vilket Beatles-album från 1967 har ett omslag fullt av kända personer i helfigur?", "options": ["Sgt. Pepper's Lonely Hearts Club Band", "Revolver", "Abbey Road", "Rubber Soul"], "fact": "Omslaget skapades av konstnärerna Peter Blake och Jann Haworth, som fick en Grammy för det." },
+        { "q": "Var gjorde Beatles sitt sista offentliga framträdande den 30 januari 1969?", "options": ["På taket till Apple-huset i London", "På Cavern Club i Liverpool", "På Shea Stadium i New York", "På Hollywood Bowl i Los Angeles"], "fact": "Konserten på Savile Row 3 pågick i 42 minuter innan polisen kom och bad dem sluta. Billy Preston spelade orgel." }
+      ]
+    },
+    {
+      "title": "Svenska popsmällar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken blivande ABBA-medlem spelade keyboard i Hep Stars?", "options": ["Benny Andersson", "Björn Ulvaeus", "Lasse Berghagen", "Svenne Hedlund"], "fact": "Hep Stars slog igenom med \"Cadillac\" 1965. I april det året hade de tre låtar samtidigt bland de fyra främsta på radions topplista." },
+        { "q": "I vilken grupp sjöng Björn Ulvaeus på 60-talet?", "options": ["Hootenanny Singers", "Hep Stars", "Tages", "Ola & the Janglers"], "fact": "Gruppen bildades i Västervik 1961 under namnet West Bay Singers. Stikkan Anderson knöt dem senare till sitt skivbolag Polar." },
+        { "q": "Från vilken stad kom popgruppen Tages?", "options": ["Göteborg", "Stockholm", "Malmö", "Uppsala"], "fact": "Tages bildades 1963 och började som ett skiffleband. Mot slutet av 60-talet blev gruppen Blond." },
+        { "q": "Vilka sjöng \"Nygammal vals\" och kom tvåa i Eurovision 1966?", "options": ["Lill Lindfors och Svante Thuresson", "Lill-Babs och Owe Thörnqvist", "Siw Malmkvist och Lasse Berghagen", "Ann-Louise Hanson och Towa Carson"], "fact": "Andraplatsen i Luxemburg var Sveriges bästa placering i Eurovision dittills. Den amerikanske jazzmusikern Sahib Shihab spelade tvärflöjt." },
+        { "q": "Vilket svenskt band blev känt för att uppträda i rymddräkter på 60-talet?", "options": ["The Spotnicks", "The Shanes", "Hep Stars", "Ola & the Janglers"], "fact": "Dräkterna lånade de av Povel Ramel till ett tv-framträdande 1962. Bandet blev senare mycket populärt i Japan." },
+        { "q": "Vilket år kom Jan Johanssons skiva \"Jazz på svenska\", som blev den mest sålda svenska jazzskivan?", "options": ["1964", "1960", "1968", "1972"], "fact": "Skivan består av svenska folkvisor i jazzversion, med Georg Riedel på kontrabas." }
+      ]
+    },
+    {
+      "title": "Flower power i USA",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket år hölls Woodstockfestivalen?", "options": ["1969", "1967", "1968", "1970"], "fact": "Festivalen hölls inte i Woodstock utan på Max Yasgurs mjölkgård i Bethel, flera mil sydväst om orten." },
+        { "q": "Vem avslutade Woodstock med en egen tolkning av USA:s nationalsång?", "options": ["Jimi Hendrix", "Janis Joplin", "Carlos Santana", "Joe Cocker"], "fact": "Regnet försenade schemat så mycket att han inte kom upp på scenen förrän halv nio på måndagsmorgonen. Många i publiken gick under hans spelning." },
+        { "q": "Vilket band gjorde albumet Pet Sounds 1966?", "options": ["The Beach Boys", "The Byrds", "The Monkees", "The Doors"], "fact": "Paul McCartney har kallat Pet Sounds sitt favoritalbum och en stor inspiration till Sgt. Pepper." },
+        { "q": "På vilken festival chockade Bob Dylan publiken genom att spela elgitarr 1965?", "options": ["Newport Folk Festival", "Monterey Pop Festival", "Woodstock", "Isle of Wight Festival"], "fact": "Han hade med sig medlemmar ur Paul Butterfield Blues Band och spelade på en Fender Stratocaster. Delar av publiken buade." },
+        { "q": "I vilken stad startade Berry Gordy skivbolaget Motown?", "options": ["Detroit", "Chicago", "Memphis", "New York"], "fact": "Gordy startade bolaget Tamla i januari 1959 med 800 dollar lånade från familjen. Året därpå registrerades Motown Record Corporation." },
+        { "q": "Vilket instrument spelade Ravi Shankar på Monterey 1967 och Woodstock 1969?", "options": ["Sitar", "Tabla", "Harmonium", "Sarod"], "fact": "George Harrison tog lektioner för honom, och de två stod tillsammans bakom Concert for Bangladesh 1971." }
+      ]
+    },
+    {
+      "title": "Blandade 60-talsgodbitar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket 60-talsband sattes ihop för en egen tv-serie som började sändas 1966?", "options": ["The Monkees", "The Byrds", "The Turtles", "The Mamas & the Papas"], "fact": "Producenterna inspirerades av Beatles-filmen A Hard Day's Night. Serien vann två Emmy-priser 1967." },
+        { "q": "Vilken Simon & Garfunkel-låt förknippas med filmen Mandomsprovet (The Graduate) från 1967?", "options": ["Mrs. Robinson", "The Boxer", "Bridge Over Troubled Water", "Cecilia"], "fact": "Paul Simon började skriva låten som \"Mrs. Roosevelt\". Den vann Record of the Year på Grammygalan 1969." },
+        { "q": "Vem var sångerska i The Supremes under gruppens stora år?", "options": ["Diana Ross", "Gladys Knight", "Martha Reeves", "Ronnie Spector"], "fact": "Med tolv ettor på Billboards singellista räknas The Supremes som den mest framgångsrika amerikanska sånggruppen." },
+        { "q": "Vem spelade först in \"Respect\", som Aretha Franklin gjorde till en världshit 1967?", "options": ["Otis Redding", "Ray Charles", "Sam Cooke", "Wilson Pickett"], "fact": "Otis Redding skrev och släppte låten 1965. Arethas version gav henne hennes två första Grammy-priser." },
+        { "q": "Hur många veckor låg \"Hey Jude\" etta på Billboards lista 1968?", "options": ["9", "2", "5", "14"], "fact": "Det är Beatles längsta tid på förstaplatsen i USA och tangerade då rekordet för listans längsta etta." },
+        { "q": "Vilket band fick sin första hit 1968 med \"Pictures of Matchstick Men\"?", "options": ["Status Quo", "Small Faces", "The Move", "Procol Harum"], "fact": "Titeln syftar på konstnären L. S. Lowrys målningar. Låten blev bandets enda topp 40-hit i USA." }
+      ]
+    }
+  ]
+}

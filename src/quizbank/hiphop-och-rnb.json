@@ -1,0 +1,59 @@
+{
+  "title": "Hiphop och R&B, svenskt och internationellt",
+  "description": "Från en fest i Bronx 1973 till Pulitzerpris: hiphopens och R&B:ns historia, med Timbuktu, Petter och Just D på hemmaplan.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Där allt började",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilken del av New York anses hiphopen ha fötts i början av 1970-talet?", "options": ["Bronx", "Brooklyn", "Harlem", "Queens"], "fact": "Festen som brukar kallas hiphopens födelse hölls den 11 augusti 1973 i ett hyreshus på 1520 Sedgwick Avenue." },
+        { "q": "Vilken DJ spelade på festen i Bronx 1973 som brukar räknas som hiphopens födelse?", "options": ["DJ Kool Herc", "Grandmaster Flash", "Afrika Bambaataa", "DJ Jazzy Jeff"], "fact": "Han förlängde låtarnas trumbreaks genom att växla mellan två exemplar av samma skiva. Festen ordnades av hans syster Cindy Campbell." },
+        { "q": "Vilken grupp fick en av de första stora raphitsen med \"Rapper's Delight\" 1979?", "options": ["The Sugarhill Gang", "Run-DMC", "Public Enemy", "Beastie Boys"], "fact": "Låten gick upp som etta i Kanada och Nederländerna och trea i Storbritannien." },
+        { "q": "Vilken av dessa räknas INTE till hiphopkulturens klassiska grundelement?", "options": ["Skateboard", "Graffiti", "Breakdance", "DJ-ande"], "fact": "Hiphopens fyra huvudelement brukar räknas som rap, DJ-ande, breakdance och graffiti. Kunskap nämns ibland som ett femte." },
+        { "q": "Vilket rockband gjorde \"Walk This Way\" tillsammans med Run-DMC 1986?", "options": ["Aerosmith", "Kiss", "Van Halen", "Def Leppard"], "fact": "Låten var från början Aerosmiths egen, från albumet Toys in the Attic 1975. Steven Tyler och Joe Perry var med på nyinspelningen." },
+        { "q": "Vilken grupp släppte \"The Message\" 1982?", "options": ["Grandmaster Flash and the Furious Five", "The Sugarhill Gang", "Run-DMC", "Public Enemy"], "fact": "År 2002 blev den första hiphopinspelningen som togs med i USA:s nationella register över kulturellt viktiga ljudinspelningar." }
+      ]
+    },
+    {
+      "title": "Svensk rap",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilken stad växte rapparen Timbuktu upp?", "options": ["Lund", "Malmö", "Helsingborg", "Göteborg"], "fact": "Han heter egentligen Jason Diakité. Föräldrarna kommer från USA, så han har både svenska och engelska som modersmål." },
+        { "q": "Vilken svensk rappare slog igenom med \"Mikrofonkåt\" och \"Vinden har vänt\"?", "options": ["Petter", "Ken Ring", "Timbuktu", "Organismen"], "fact": "Petter heter Askergren i efternamn och är född i Stockholm 1974." },
+        { "q": "Dogge Doggelito var frontfigur i vilken svensk hiphopgrupp?", "options": ["The Latin Kings", "Looptroop Rockers", "Infinite Mass", "Just D"], "fact": "Dogge växte upp i Alby i Botkyrka, söder om Stockholm." },
+        { "q": "Vilken rappare fick sitt stora genombrott 2007 med låten \"My Cool\"?", "options": ["Adam Tensta", "Labyrint", "Lazee", "Ken Ring"], "fact": "My Cool kom samma år med på MTV:s årliga topp 100-lista." },
+        { "q": "Från vilken stad kommer hiphopgruppen Looptroop Rockers?", "options": ["Västerås", "Örebro", "Uppsala", "Norrköping"], "fact": "Gruppen bildades 1991 i stadsdelen Rönnby i Västerås." },
+        { "q": "Vilken svensk hiphopgrupp framförde \"Tre gringos\" tillsammans med dansbandet Thorleifs på Grammisgalan 1996?", "options": ["Just D", "The Latin Kings", "Looptroop Rockers", "Infinite Mass"], "fact": "Gruppen bildades 1989. Musiken byggde mycket på samplingar, och på de två första albumen bara från svenska skivor." }
+      ]
+    },
+    {
+      "title": "R&B-rösterna",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken tjejgrupp var Beyoncé med i innan solokarriären?", "options": ["Destiny's Child", "TLC", "En Vogue", "SWV"], "fact": "Gruppen bildades i Houston i Texas 1990 och är en av de mest säljande tjejgrupperna någonsin, med över 60 miljoner skivor." },
+        { "q": "Vilket instrument är Alicia Keys mest känd för att spela?", "options": ["Piano", "Gitarr", "Saxofon", "Fiol"], "fact": "Hon är klassiskt skolad pianist, började skriva låtar som 12-åring och debuterade 2001 med albumet Songs in A Minor." },
+        { "q": "Vilka rappare medverkar på Ushers \"Yeah!\" från 2004?", "options": ["Lil Jon och Ludacris", "Jay-Z och Nas", "Snoop Dogg och Dr. Dre", "50 Cent och Eminem"], "fact": "Låten låg etta på Billboard Hot 100 i tolv veckor och petades ner av Ushers egen uppföljare \"Burn\"." },
+        { "q": "Från vilket land kommer The Weeknd?", "options": ["Kanada", "USA", "Storbritannien", "Australien"], "fact": "Han heter egentligen Abel Tesfaye och växte upp i Scarborough i Toronto." },
+        { "q": "Vilken artist kallas \"Queen of Hip-Hop Soul\"?", "options": ["Mary J. Blige", "Mariah Carey", "Whitney Houston", "Janet Jackson"], "fact": "Hon räknas som den som förde ihop R&B-sång med hiphopens beats, och hon har även vunnit en Emmy." },
+        { "q": "Vilken placering fick Darin i den första svenska säsongen av Idol 2004?", "options": ["Tvåa", "Etta", "Trea", "Fyra"], "fact": "Vinnaren blev Daniel Lindström från Umeå. Darin var 17 år och fick sitt genombrott i tävlingen." }
+      ]
+    },
+    {
+      "title": "Rekord och utmärkelser",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken låt blev den första hiphoplåten att vinna en Oscar för bästa sång?", "options": ["Lose Yourself", "Gangsta's Paradise", "In Da Club", "Empire State of Mind"], "fact": "Eminems låt kom från filmen 8 Mile och blev också den första raplåten som nominerades till en Grammy för årets sång." },
+        { "q": "Vem producerade Snoop Doggs debutalbum \"Doggystyle\" från 1993?", "options": ["Dr. Dre", "Puff Daddy", "Timbaland", "Pharrell Williams"], "fact": "Snoop hade året innan medverkat flitigt på Dr. Dres eget soloalbum The Chronic." },
+        { "q": "Vilken trio bestod av Lauryn Hill, Wyclef Jean och Pras Michel?", "options": ["Fugees", "De La Soul", "A Tribe Called Quest", "The Roots"], "fact": "Gruppens andra album The Score från 1996 innehöll hits som \"Killing Me Softly\" och \"Ready or Not\"." },
+        { "q": "Lauryn Hills soloalbum vann Grammy för årets album 1999. Vad heter det?", "options": ["The Miseducation of Lauryn Hill", "The Score", "Songs in A Minor", "The Writing's on the Wall"], "fact": "Hon slog samtidigt rekord för flest nomineringar och vinster av en kvinna vid en och samma gala." },
+        { "q": "Vilken grupp fick 1984 det första rapalbumet som guldcertifierades i USA?", "options": ["Run-DMC", "Beastie Boys", "Public Enemy", "N.W.A"], "fact": "Gruppens nästa album, King of Rock från 1985, blev det första rapalbumet som gavs ut på cd." },
+        { "q": "Vilken rappare fick Pulitzerpriset i musik 2018?", "options": ["Kendrick Lamar", "Drake", "Kanye West", "J. Cole"], "fact": "Priset gick till albumet DAMN. Det var första gången priset gick till en artist utanför klassisk musik och jazz." }
+      ]
+    }
+  ]
+}

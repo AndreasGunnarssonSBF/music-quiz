@@ -1,0 +1,59 @@
+{
+  "title": "Rockens historia från Elvis till i dag",
+  "description": "Sju decennier av gitarrer: från Elvis och Chuck Berry via Queen och Nirvana till The Hives, Ghost och Måneskin.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Femtiotalets rebeller",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem kallas \"The King of Rock and Roll\"?", "options": ["Elvis Presley", "Chuck Berry", "Little Richard", "Jerry Lee Lewis"], "fact": "Elvis föddes 1935 i Tupelo i Mississippi. Familjen flyttade till Memphis när han var 13 år." },
+        { "q": "Vilket band spelade in \"Rock Around the Clock\" 1954?", "options": ["Bill Haley & His Comets", "Buddy Holly & The Crickets", "Gene Vincent & His Blue Caps", "The Platters"], "fact": "Låten spelades in den 12 april 1954 och släpptes först som B-sida, utan att väcka någon större uppmärksamhet." },
+        { "q": "Vad heter Elvis Presleys hem i Memphis, som i dag är museum?", "options": ["Graceland", "Neverland", "Paisley Park", "Sun Studio"], "fact": "Graceland öppnade för besökare 1982 och räknas som USA:s näst mest besökta hus, efter Vita huset." },
+        { "q": "Vem skrev och spelade in \"Johnny B. Goode\" 1958?", "options": ["Chuck Berry", "Bo Diddley", "Little Richard", "Fats Domino"], "fact": "Låten är en av 27 musikinspelningar på den gyllene skivan som skickades ut i rymden med Voyager-sonderna 1977." },
+        { "q": "\"Rock Around the Clock\" blev en hit först när den spelades i en film 1955. Vilken?", "options": ["Blackboard Jungle", "Rebel Without a Cause", "Jailhouse Rock", "The Wild One"], "fact": "Låten hördes i förtexterna och fyra gånger till i filmen. I juli 1955 blev den första rock'n'roll-inspelningen att toppa Billboards poplista." },
+        { "q": "Vilken svensk sångare korades till \"Sveriges rockkung\" 1958 och fick en stor hit med sin version av \"Buona Sera\"?", "options": ["Little Gerhard", "Jerry Williams", "Lasse Lönndahl", "Thore Skogman"], "fact": "På turné i Västtyskland 1959 fick han träffa Elvis Presley, som gjorde militärtjänst där." }
+      ]
+    },
+    {
+      "title": "Långhårigt på sextio- och sjuttiotalet",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem var sångare i The Doors?", "options": ["Jim Morrison", "Robert Plant", "Roger Daltrey", "Eric Burdon"], "fact": "Bandet bildades i Los Angeles 1965 och tog sitt namn från Aldous Huxleys bok The Doors of Perception." },
+        { "q": "Vilket band släppte albumet \"Hotel California\" 1976?", "options": ["Eagles", "The Doobie Brothers", "Steely Dan", "Lynyrd Skynyrd"], "fact": "Titellåten fick Grammy för Årets inspelning 1978. Gitarrsolot röstades 1998 fram som tidernas bästa av läsarna av tidningen Guitarist." },
+        { "q": "Vilket band gjorde \"Smoke on the Water\" på albumet Machine Head (1972)?", "options": ["Deep Purple", "Black Sabbath", "Uriah Heep", "Led Zeppelin"], "fact": "Texten bygger på en verklig händelse: kasinot i Montreux brann i december 1971 under en konsert med Frank Zappa, kvällen innan bandet skulle spela in där." },
+        { "q": "På vilket Queen-album finns \"Bohemian Rhapsody\"?", "options": ["A Night at the Opera", "A Day at the Races", "News of the World", "Sheer Heart Attack"], "fact": "Låten låg etta i Storbritannien i nio veckor och blev julsingeletta 1975." },
+        { "q": "Vem var The Beatles trummis innan Ringo Starr tog över 1962?", "options": ["Pete Best", "Stuart Sutcliffe", "Brian Epstein", "George Martin"], "fact": "Best fick sparken i augusti 1962. Två månader senare kom Beatles första singel, \"Love Me Do\"." },
+        { "q": "Vilken låt blev Rolling Stones första etta i USA, år 1965?", "options": ["(I Can't Get No) Satisfaction", "Paint It Black", "Jumpin' Jack Flash", "Honky Tonk Women"], "fact": "I Storbritannien spelades låten först bara av piratradiostationer, eftersom texten ansågs för vågad." }
+      ]
+    },
+    {
+      "title": "Hårspray och flanellskjortor",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket band fick en världshit 1991 med \"Losing My Religion\"?", "options": ["R.E.M.", "Pearl Jam", "Counting Crows", "The Smashing Pumpkins"], "fact": "Gitarristen Peter Buck skrev slingan på en mandolin som han nyss hade köpt. Låten vann två Grammys 1992." },
+        { "q": "Från vilket land kommer U2?", "options": ["Irland", "Skottland", "Wales", "England"], "fact": "Bandet bildades 1976 när 14-årige Larry Mullen Jr. satte upp en lapp på skolans anslagstavla i Dublin." },
+        { "q": "Vem släppte albumet \"Born in the U.S.A.\" 1984?", "options": ["Bruce Springsteen", "Bon Jovi", "Tom Petty", "Bob Seger"], "fact": "Albumet har sålt över 30 miljoner exemplar, och sju av låtarna blev topp tio-singlar i USA, vilket tangerade rekordet." },
+        { "q": "Vilket Nirvana-album från 1991 innehåller \"Smells Like Teen Spirit\"?", "options": ["Nevermind", "In Utero", "Bleach", "Ten"], "fact": "I januari 1992 petade albumet ner Michael Jacksons Dangerous från förstaplatsen på Billboards albumlista." },
+        { "q": "Vad hette Guns N' Roses debutalbum från 1987?", "options": ["Appetite for Destruction", "Use Your Illusion", "Slippery When Wet", "Hysteria"], "fact": "Albumet är certifierat 18 gånger platina i USA och hör till de tio mest sålda albumen där." },
+        { "q": "Vilken låt var Roxettes första etta på Billboard Hot 100?", "options": ["The Look", "Listen to Your Heart", "It Must Have Been Love", "Joyride"], "fact": "Den blev 1989 den tredje svenska ettan på listan, efter Blue Swedes \"Hooked on a Feeling\" och ABBA:s \"Dancing Queen\"." }
+      ]
+    },
+    {
+      "title": "Rocken lever",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket band släppte albumet \"American Idiot\" 2004?", "options": ["Green Day", "Blink-182", "The Offspring", "Sum 41"], "fact": "Albumet vann Grammy för bästa rockalbum 2005 och blev grunden till en musikal på Broadway." },
+        { "q": "Vem grundade Foo Fighters?", "options": ["Dave Grohl", "Chris Cornell", "Eddie Vedder", "Josh Homme"], "fact": "På debutalbumet från 1995 spelade Grohl själv nästan alla instrument och sjöng." },
+        { "q": "Från vilken stad kommer Arctic Monkeys?", "options": ["Sheffield", "Manchester", "Leeds", "Liverpool"], "fact": "Debutalbumet Whatever People Say I Am, That's What I'm Not (2006) blev då det snabbast sålda debutalbumet i brittisk listhistoria, med 363 735 exemplar första veckan." },
+        { "q": "Vilket svenskt band vann en amerikansk Grammy 2016 för bästa metalframträdande?", "options": ["Ghost", "Sabaton", "In Flames", "Opeth"], "fact": "Priset gick till låten \"Cirice\" från albumet Meliora. Slipknot var en av de andra nominerade." },
+        { "q": "I vilken stad ligger Rock and Roll Hall of Fame?", "options": ["Cleveland", "Memphis", "Nashville", "Detroit"], "fact": "Museet ritades av arkitekten I. M. Pei och invigdes den 1 september 1995, bland annat av Yoko Ono och Little Richard." },
+        { "q": "Basgången i The White Stripes \"Seven Nation Army\" låter som en bas. Vilket instrument spelas den egentligen på?", "options": ["Gitarr", "Elbas", "Synt", "Kontrabas"], "fact": "Bandet hade ingen basist. Jack White körde gitarren genom en pedal som sänkte tonen en oktav." }
+      ]
+    }
+  ]
+}
