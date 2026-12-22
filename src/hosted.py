@@ -1,5 +1,6 @@
 """Musikquiz i webbläge, med ett bibliotek per inloggad quizmaster."""
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -7,17 +8,21 @@ import secrets
 import stat
 import threading
 import time
+from collections import Counter
+from contextlib import contextmanager
 from urllib.parse import parse_qs, urlparse, urlsplit
 
-from library import Library, write_json
-from server import ActiveQuiz, AdminHandler, App, PUBLIC_STATIC, PublicHandler, ROOM_NOT_FOUND, Server
+from library import ImportTooLarge, Library, write_json
+from server import ActiveQuiz, AdminHandler, App, PUBLIC_STATIC, PublicHandler, ROOM_NOT_FOUND, Server, _json
 
 NOT_LOGGED_IN = "Du är inte inloggad. Ladda om sidan."
 WORKSPACES_FULL = "Det finns inte plats för fler bibliotek just nu. Hör av dig till Andreas."
-EMAIL_HEADERS = ("X-Forwarded-Email", "X-Auth-Request-Email")
+EMAIL_HEADER = "X-Forwarded-Email"
 CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
 ROOM_MAX_AGE = 12 * 3600
 HOSTED_MAX_REQUEST = 95 * 1024 * 1024
+UPLOAD_READ_TIMEOUT = 30
+UPLOAD_BODY_TIMEOUT = 15 * 60
 REQUEST_TOO_LARGE = "Filen är större än 95 MB. Korta ner eller komprimera den."
 SERVER_STORAGE_FULL = "Servern har inte plats för fler filer just nu. Hör av dig till Andreas."
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -29,12 +34,19 @@ class HubFull(Exception):
     """Taket för antal bibliotek är nått."""
 
 
-def _disk_usage(root):
+def _disk_usage(root, receiving=None):
+    receiving = receiving or {}
     total = 0
-    for folder, _, files in os.walk(root):
+    for folder, dirs, files in os.walk(root):
+        if receiving:
+            dirs[:] = [name for name in dirs if os.path.join(folder, name) not in receiving]
         for name in files:
+            path = os.path.join(folder, name)
+            if path in receiving:
+                total += receiving[path]
+                continue
             try:
-                info = os.stat(os.path.join(folder, name), follow_symlinks=False)
+                info = os.stat(path, follow_symlinks=False)
             except FileNotFoundError:
                 continue
             if stat.S_ISREG(info.st_mode):
@@ -71,7 +83,10 @@ class Hub:
         self._codes = {}
         self._usage = {}
         self._total_usage = None
+        self._receiving = {}
+        self._reserved = Counter()
         self._limits = {}
+        self._next_limit_cleanup = 0
 
     def app_for_email(self, email: str) -> App | None:
         email = email.strip().lower()
@@ -102,15 +117,23 @@ class Hub:
                     with open(path, encoding="utf-8") as f:
                         app._workspace = json.load(f)
                 except FileNotFoundError:
-                    app._workspace = {"email": email, "created": now, "last_used": now}
-                    write_json(path, app._workspace)
+                    app._workspace = {"email": email}
+                if not isinstance(app._workspace, dict) or app._workspace.get("email") != email:
+                    return None
                 self._apps[wid] = app
             if app._workspace["email"] != email:
                 return None
-            if now - app._workspace["last_used"] >= 3600:
-                meta = {**app._workspace, "last_used": now}
+            meta = app._workspace.copy()
+            last_used = meta.get("last_used")
+            if type(meta.get("created")) not in (int, float):
+                meta["created"] = last_used if type(last_used) in (int, float) else now
+            if type(last_used) not in (int, float) or now - last_used >= 3600:
+                meta["last_used"] = now
+            if meta != app._workspace:
                 write_json(path, meta)
                 app._workspace = meta
+                self._usage.pop(wid, None)
+                self._total_usage = None
             return app
 
     def assign_code(self, app, prefer: str | None = None) -> str:
@@ -163,14 +186,15 @@ class Hub:
         count = 0
         now = time.time()
         for wid in os.listdir(self.ws_root):
-            folder = os.path.join(self.ws_root, wid)
-            path = os.path.join(folder, ".state", "room.json")
-            room = _read_room(path)
-            qid, code, started = room.get("quiz"), room.get("code"), room.get("started")
-            if (not isinstance(qid, str) or not isinstance(code, str) or
-                    not isinstance(started, (int, float)) or not 0 <= now - started < ROOM_MAX_AGE):
-                continue
+            app = None
             try:
+                folder = os.path.join(self.ws_root, wid)
+                path = os.path.join(folder, ".state", "room.json")
+                room = _read_room(path)
+                qid, code, started = room.get("quiz"), room.get("code"), room.get("started")
+                if (not isinstance(qid, str) or not isinstance(code, str) or
+                        not isinstance(started, (int, float)) or not 0 <= now - started < ROOM_MAX_AGE):
+                    continue
                 with open(os.path.join(folder, "ws.json"), encoding="utf-8") as f:
                     email = json.load(f)["email"]
                 if not isinstance(email, str) or hashlib.sha256(email.encode()).hexdigest()[:20] != wid:
@@ -185,15 +209,13 @@ class Hub:
                     app.game.activate(quiz, resume=True)
                     assigned = self.assign_code(app, code)
                     if assigned != code:
-                        try:
-                            write_json(path, {**room, "code": assigned})
-                        except OSError:
-                            self.release_code(app)
-                            app.game.deactivate()
-                            raise
+                        write_json(path, {**room, "code": assigned})
                     count += 1
-            except (KeyError, OSError, TypeError, ValueError):
-                continue
+            except Exception:
+                if app is not None:
+                    with app.game.cond:
+                        app.game.deactivate()
+                        self.release_code(app)
         return count
 
     def workspace_id(self, app) -> str:
@@ -208,7 +230,7 @@ class Hub:
             now = time.monotonic()
             cached = self._usage.get(wid)
             if not cached or now - cached[0] >= 30:
-                cached = self._usage[wid] = (now, _disk_usage(app.lib.root))
+                cached = self._usage[wid] = (now, _disk_usage(app.lib.root, self._receiving))
             return cached[1]
 
     def total_usage(self) -> int:
@@ -217,7 +239,7 @@ class Hub:
             cached = self._total_usage
             if not cached or now - cached[0] >= 60:
                 with os.scandir(self.ws_root) as entries:
-                    total = sum(_disk_usage(entry.path) for entry in entries if entry.is_dir())
+                    total = sum(_disk_usage(entry.path, self._receiving) for entry in entries if entry.is_dir())
                 cached = self._total_usage = (now, total)
             return cached[1]
 
@@ -228,32 +250,87 @@ class Hub:
 
     def storage_error(self, app, n):
         usage = self.usage(app)
-        if usage + n > self.quota_bytes:
+        if usage + self._reserved[self.workspace_id(app)] + n > self.quota_bytes:
             used = f"{usage / 1024**3:.2f}".replace(".", ",")
             quota = f"{self.quota_bytes / 1024**3:.2f}".replace(".", ",")
             return 413, f"Biblioteket är fullt ({used} av {quota} GB). Ta bort ett quiz eller några filer."
-        if self.total_usage() + n > self.total_bytes:
+        if self.total_usage() + sum(self._reserved.values()) + n > self.total_bytes:
             return 507, SERVER_STORAGE_FULL
         return None
 
-    def import_space(self, app):
-        library_left = self.quota_bytes - self.usage(app)
-        server_left = self.total_bytes - self.total_usage()
-        if server_left < library_left:
-            return server_left, (507, SERVER_STORAGE_FULL)
-        return library_left, None
+    def copy_error(self, app, qid):
+        return self.storage_error(app, _disk_usage(app.lib.path(qid)))
 
-    def allow(self, ip: str, bucket: str, limit: int, per_seconds: int) -> bool:
-        key = (ip, bucket)
+    # Anropas under storage_lock. Under mottagningen räknas bara de byte
+    # som redan fanns i filen; de nya byten ingår i reservationen.
+    def reserve_storage(self, app, path, n, existing=0):
+        with self._lock:
+            self._receiving[path] = existing
+        self._reserved[self.workspace_id(app)] += n
+
+    def release_storage(self, app, path, n):
+        wid = self.workspace_id(app)
+        self._reserved[wid] -= n
+        if not self._reserved[wid]:
+            del self._reserved[wid]
+        with self._lock:
+            del self._receiving[path]
+            self._usage.pop(wid, None)
+            self._total_usage = None
+
+    def check_import_space(self, app, n):
+        library_left = self.quota_bytes - self.usage(app) - self._reserved[self.workspace_id(app)]
+        server_left = self.total_bytes - self.total_usage() - sum(self._reserved.values())
+        if n > min(library_left, server_left):
+            if server_left < library_left:
+                raise ImportTooLarge(SERVER_STORAGE_FULL, status=507)
+            raise ImportTooLarge()
+
+    @contextmanager
+    def reserve_import(self, app, staging, n):
+        with self.storage_lock:
+            self.check_import_space(app, n)
+            self.reserve_storage(app, staging, n)
+        published = False
+
+        def publish(title):
+            nonlocal published
+            extra = max(0, _disk_usage(staging) - n)
+            with self.storage_lock:
+                self.check_import_space(app, extra)
+                qid = app.lib.new_id(title)
+                os.rename(staging, os.path.join(app.lib.quiz_dir, qid))
+                self.release_storage(app, staging, n)
+                published = True
+            return qid
+
+        try:
+            yield publish
+        finally:
+            if not published:
+                with self.storage_lock:
+                    self.release_storage(app, staging, n)
+
+    def allow(self, ip: str, bucket: str, limit: int, per_seconds: int, *, global_limit=None) -> bool:
+        if ":" in ip:
+            try:
+                ip = ipaddress.ip_network((ip, 64), strict=False).network_address
+            except ValueError:
+                pass
         with self._lock:
             now = time.monotonic()
-            expired = [key for key, (_, until) in self._limits.items() if until <= now]
-            for old in expired:
-                del self._limits[old]
-            count, until = self._limits.get(key, (0, now + per_seconds))
-            if count >= limit:
-                return False
-            self._limits[key] = (count + 1, until)
+            if now >= self._next_limit_cleanup:
+                self._limits = {key: entry for key, entry in self._limits.items() if entry[1] > now}
+                self._next_limit_cleanup = now + 1
+            for key, cap in (((None, bucket), global_limit), ((ip, bucket), limit)):
+                if cap is None:
+                    continue
+                count, until = self._limits.get(key, (0, 0))
+                if until <= now:
+                    count, until = 0, now + per_seconds
+                if count >= cap:
+                    return False
+                self._limits[key] = (count + 1, until)
             return True
 
 
@@ -293,7 +370,7 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
         return True
 
     def identity(self) -> str:
-        return self.headers.get(EMAIL_HEADERS[0]) or self.headers.get(EMAIL_HEADERS[1]) or ""
+        return self.headers.get(EMAIL_HEADER, self.server.dev_email)
 
     def _resolve(self):
         p = urlparse(self.path).path
@@ -301,11 +378,8 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
         if is_read and p == "/api/health":
             self.send(200, b'{"ok": true, "app": "musikquiz", "hosted": true}')
             return False
-        email = self.identity()
-        if not any(name in self.headers for name in EMAIL_HEADERS):
-            email = self.server.dev_email
         try:
-            self._app = self.server.hub.app_for_email(email)
+            self._app = self.server.hub.app_for_email(self.identity())
         except HubFull:
             if p.startswith("/api/"):
                 self.err(409, WORKSPACES_FULL)
@@ -355,15 +429,88 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
 
     def do_PUT(self):
         if self._resolve() and self.request_size_ok():
-            if urlparse(self.path).path in ("/api/admin/media", "/api/admin/import"):
-                self.connection.settimeout(30)
+            super().do_PUT()
+
+    def read_upload(self, n, f):
+        deadline = time.monotonic() + UPLOAD_BODY_TIMEOUT
+        previous_timeout = self.connection.gettimeout()
+        try:
+            while n > 0:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise TimeoutError("uppladdningen tog för lång tid")
+                self.connection.settimeout(min(UPLOAD_READ_TIMEOUT, left))
+                # read1 gör högst en läsning från anslutningen före nästa tidskontroll.
+                chunk = self.rfile.read1(min(1024 * 1024, n))
+                if not chunk:
+                    raise OSError("avbrutet")
+                f.write(chunk)
+                n -= len(chunk)
+            if time.monotonic() > deadline:
+                raise TimeoutError("uppladdningen tog för lång tid")
+        finally:
+            self.connection.settimeout(previous_timeout)
+
+    def receive_upload(self, n, dest, *, append=False, publish=None):
+        app = self.app
+        hub = app.hub
+        part = dest if append else dest + ".part"
+        with hub.storage_lock:
+            error = hub.storage_error(app, n)
+            if error:
+                return error, None
+            existing = os.path.getsize(part) if append and os.path.exists(part) else 0
+            hub.reserve_storage(app, part, n, existing)
+        received, result = False, None
+        try:
+            received = self.receive(n, part, append=append, staged=True)
+        finally:
+            with hub.storage_lock:
                 try:
-                    with self.app.hub.storage_lock:
-                        super().do_PUT()
+                    if received and not append:
+                        if publish is None:
+                            os.replace(part, dest)
+                        else:
+                            result = publish(part)
+                except OSError:
+                    received = False
                 finally:
-                    self.connection.settimeout(None)
-            else:
-                super().do_PUT()
+                    if not append:
+                        try:
+                            os.remove(part)
+                        except OSError:
+                            pass
+                    hub.release_storage(app, part, n)
+        return (None, result) if received else ((400, "Uppladdningen avbröts."), None)
+
+    def media_upload(self, qid, filename, n):
+        app = self.app
+        lib = app.lib
+        if app.import_lock.acquire(blocking=False):
+            try:
+                self.expire_imports()
+            finally:
+                app.import_lock.release()
+        with app.hub.storage_lock:
+            lib.media_name(qid, filename)  # Kontrollera filtypen före mottagningen.
+            original = os.stat(lib.path(qid))
+
+        def publish(part):
+            if not os.path.samestat(original, os.stat(lib.path(qid))):
+                raise KeyError(qid)
+            name = lib.media_name(qid, filename)
+            os.replace(part, os.path.join(lib.media_dir(qid), name))
+            return name
+
+        dest = os.path.join(lib.tmp_dir, f"media-{secrets.token_hex(16)}")
+        error, name = self.receive_upload(n, dest, publish=publish)
+        if error:
+            return self.err(*error)
+        return self.send(200, _json({"name": name}))
+
+    def import_received(self, path):
+        app = self.app
+        return app.lib.import_zip(path, reserve=lambda staging, n: app.hub.reserve_import(app, staging, n))
 
     def file(self, full, root, cache="no-cache", download_name=None):
         cache = "private" if urlparse(self.path).path.startswith(("/media/", "/qmedia/")) else "no-store"
@@ -400,7 +547,7 @@ class PlayHandler(_HostedResponses, PublicHandler):
         hub = self.server.hub
         app = hub.app_for_code(code)
         if app is None:
-            if hub.allow(self.client_ip(), "okänd kod", 60, 60):
+            if hub.allow(self.client_ip(), "okänd kod", 60, 60, global_limit=600):
                 self.err(404, ROOM_NOT_FOUND)
             else:
                 self.err(429, "För många försök. Vänta en minut och försök igen.")

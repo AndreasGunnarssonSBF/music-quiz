@@ -12,6 +12,7 @@ import tempfile
 import time
 import unicodedata
 import zipfile
+from contextlib import nullcontext
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"}
 VIDEO_EXT = {".mp4", ".m4v", ".webm", ".mov"}
@@ -22,8 +23,9 @@ MAX_OPTIONS = 4
 
 
 class ImportTooLarge(ValueError):
-    def __init__(self):
-        super().__init__("Quizfilen är för stor för biblioteket.")
+    def __init__(self, message="Quizfilen är för stor för biblioteket.", status=413):
+        super().__init__(message)
+        self.status = status
 
 
 def home_dir():
@@ -189,13 +191,31 @@ class Library:
     def state_file(self, qid):
         return os.path.join(self.state_dir, f"{qid}.json")
 
-    def has_saved_game(self, qid):
+    def load_game(self, qid):
         try:
             with open(self.state_file(qid), encoding="utf-8") as f:
-                d = json.load(f)
-            return bool(d.get("teams")) or int(d.get("step", 0)) > 1
-        except (OSError, ValueError):
-            return False
+                state = json.load(f)
+        except (OSError, ValueError, RecursionError):
+            return {}
+        defaults = {"step": 0, "revealed": -1, "phones": False, "teams": {}, "answers": {}, "marks": {}}
+        if not isinstance(state, dict) or any(
+                type(state.get(key, default)) is not type(default) for key, default in defaults.items()):
+            return {}
+        # Äldre filer kan sakna fält. Kontrollera de värden som finns innan läget tas i bruk.
+        for team in state.get("teams", {}).values():
+            if (not isinstance(team, dict) or not isinstance(team.get("name"), str)
+                    or not isinstance(team.get("token"), str) or not isinstance(team.get("emoji", ""), str)
+                    or type(team.get("joined")) not in (int, float)):
+                return {}
+        for field, value_type in (("answers", str), ("marks", bool)):
+            for entries in state.get(field, {}).values():
+                if not isinstance(entries, dict) or any(not isinstance(value, value_type) for value in entries.values()):
+                    return {}
+        return state
+
+    def has_saved_game(self, qid):
+        state = self.load_game(qid)
+        return bool(state.get("teams")) or state.get("step", 0) > 1
 
     # --- Export / import ------------------------------------------------------------
     def export_zip(self, qid):
@@ -216,14 +236,15 @@ class Library:
         name = re.sub(r'[\\/:*?"<>|]+', "", name)[:80] or qid
         return tmp, f"{name}.musikquiz.zip"
 
-    def import_zip(self, zip_path, max_bytes=None):
+    def import_zip(self, zip_path, max_bytes=None, *, reserve=None):
         """Packar upp en quizfil (zip med quiz.json och media/) som ett nytt quiz. Returnerar id."""
         try:
             z = zipfile.ZipFile(zip_path)
         except zipfile.BadZipFile:
             raise ValueError("Filen är ingen giltig quizfil (zip).")
         with z:
-            if max_bytes is not None and sum(info.file_size for info in z.infolist()) > max_bytes:
+            size = sum(info.file_size for info in z.infolist()) if max_bytes is not None or reserve else 0
+            if max_bytes is not None and size > max_bytes:
                 raise ImportTooLarge()
             names = [n for n in z.namelist() if not n.startswith("__MACOSX/") and not n.endswith("/")]
             qjson = [n for n in names if os.path.basename(n) == "quiz.json"]
@@ -231,13 +252,14 @@ class Library:
                 raise ValueError("Quizfilen saknar quiz.json.")
             qjson.sort(key=lambda n: n.count("/"))
             top = qjson[0][: -len("quiz.json")]
-            try:
-                quiz = json.loads(z.read(qjson[0]).decode("utf-8-sig"))
-            except (ValueError, zipfile.BadZipFile, RuntimeError, EOFError):
-                raise ValueError("quiz.json i quizfilen går inte att läsa.")
-            if not isinstance(quiz, dict) or not isinstance(quiz.get("rounds", []), list):
-                raise ValueError("quiz.json har fel format.")
-            with tempfile.TemporaryDirectory(prefix="import-", dir=self.tmp_dir) as staging:
+            with tempfile.TemporaryDirectory(prefix="import-", dir=self.tmp_dir) as staging, (
+                    reserve(staging, size) if reserve else nullcontext()) as publish:
+                try:
+                    quiz = json.loads(z.read(qjson[0]).decode("utf-8-sig"))
+                except (ValueError, zipfile.BadZipFile, RuntimeError, EOFError):
+                    raise ValueError("quiz.json i quizfilen går inte att läsa.")
+                if not isinstance(quiz, dict) or not isinstance(quiz.get("rounds", []), list):
+                    raise ValueError("quiz.json har fel format.")
                 mdir = os.path.join(staging, "media")
                 os.mkdir(mdir)
                 try:
@@ -263,7 +285,10 @@ class Library:
                         size = os.path.getsize(quiz_path) + sum(entry.stat().st_size for entry in files)
                     if size > max_bytes:
                         raise ImportTooLarge()
-                qid = self.new_id(quiz.get("title") or "Importerat quiz")
+                title = quiz.get("title") or "Importerat quiz"
+                if publish is not None:
+                    return publish(title)
+                qid = self.new_id(title)
                 os.rename(staging, os.path.join(self.quiz_dir, qid))
         return qid
 

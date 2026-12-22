@@ -124,17 +124,13 @@ class Game:
         self.phones = False
         self.reset_state()
         if resume:
-            try:
-                with open(self.lib.state_file(quiz.id), encoding="utf-8") as f:
-                    d = json.load(f)
-                self.step = max(0, min(int(d.get("step", 0)), len(quiz.steps) - 1))
-                self.teams = d.get("teams", {})
-                self.answers = d.get("answers", {})
-                self.marks = d.get("marks", {})
-                self.revealed = int(d.get("revealed", -1))
-                self.phones = d.get("phones") is True
-            except (OSError, ValueError):
-                pass
+            state = self.lib.load_game(quiz.id)
+            self.step = max(0, min(state.get("step", 0), len(quiz.steps) - 1))
+            self.teams = state.get("teams", {})
+            self.answers = state.get("answers", {})
+            self.marks = state.get("marks", {})
+            self.revealed = state.get("revealed", -1)
+            self.phones = state.get("phones", False)
         self.session = secrets.token_hex(4)
         self.changed()
 
@@ -844,39 +840,34 @@ class AdminHandler(BaseHandler):
         self.touch()
         u = urlparse(self.path)
         p, qs = u.path, parse_qs(u.query, keep_blank_values=u.path == "/api/admin/import")
-        lib = self.app.lib
         hub = self.app.hub
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_UPLOAD:
             return self.err(413, "Filen är för stor eller tom.")
         if p == "/api/admin/media":
-            if hub is not None:
-                self.expire_imports()
-                error = hub.storage_error(self.app, n)
-                if error:
-                    return self.err(*error)
             qid = (qs.get("id") or [""])[0]
+            filename = (qs.get("name") or [""])[0]
             try:
-                name = lib.media_name(qid, (qs.get("name") or [""])[0])
-                dest = os.path.join(lib.media_dir(qid), name)
+                return self.media_upload(qid, filename, n)
             except KeyError:
                 return self.err(404, "Quizet finns inte.")
             except ValueError as e:
                 if hub is None:
                     self.drain(n)
                 return self.err(400, str(e))
-            if not self.receive(n, dest):
-                if hub is not None:
-                    hub.invalidate_usage(self.app)
-                return self.err(400, "Uppladdningen avbröts.")
-            if hub is not None:
-                hub.invalidate_usage(self.app)
-            return self.send(200, _json({"name": name}))
         if p == "/api/admin/import":
             with self.app.import_lock:
                 return self.import_upload(qs, n)
         self.drain(n)
         return self.err(404, "404")
+
+    def media_upload(self, qid, filename, n):
+        lib = self.app.lib
+        name = lib.media_name(qid, filename)
+        dest = os.path.join(lib.media_dir(qid), name)
+        if not self.receive(n, dest):
+            return self.err(400, "Uppladdningen avbröts.")
+        return self.send(200, _json({"name": name}))
 
     def import_part_path(self, upload):
         return os.path.join(self.app.lib.tmp_dir, f"import-{upload}.zip.part")
@@ -924,28 +915,25 @@ class AdminHandler(BaseHandler):
                 return self.send(409, _json(data), headers={"Connection": "close"})
             tmp = self.import_part_path(upload)
         if hub is not None:
-            error = hub.storage_error(app, n)
+            error, _ = self.receive_upload(n, tmp, append=upload is not None)
             if error:
-                if upload is not None:
-                    self.discard_import(upload)
+                if upload is not None and error[0] in (413, 507):
+                    with hub.storage_lock:
+                        self.discard_import(upload)
                 return self.err(*error)
-        received = self.receive(n, tmp, append=upload is not None)
-        if hub is not None:
-            hub.invalidate_usage(app)
-        if not received:
+        elif not self.receive(n, tmp, append=upload is not None):
             return self.err(400, "Uppladdningen avbröts.")
         if upload is not None and part + 1 < parts:
             app.imports[upload] = ImportUpload(parts, part + 1, time.monotonic())
             return self.send(200, _json({"nextPart": part + 1}))
-        error = limit_error = None
+        error = None
         try:
             if hub is None:
                 qid = app.lib.import_zip(tmp)
             else:
-                max_bytes, limit_error = hub.import_space(app)
-                qid = app.lib.import_zip(tmp, max_bytes=max_bytes)
+                qid = self.import_received(tmp)
         except library.ImportTooLarge as e:
-            error = limit_error or (413, str(e))
+            error = e.status, str(e)
         except ValueError as e:
             error = 400, str(e)
         except OSError as e:
@@ -972,20 +960,22 @@ class AdminHandler(BaseHandler):
                 break
             n -= len(chunk)
 
-    def receive(self, n, dest, append=False):
-        tmp = dest if append else dest + ".part"
+    def read_upload(self, n, f):
+        while n > 0:
+            chunk = self.rfile.read(min(1024 * 1024, n))
+            if not chunk:
+                raise OSError("avbrutet")
+            f.write(chunk)
+            n -= len(chunk)
+
+    def receive(self, n, dest, append=False, *, staged=False):
+        tmp = dest if append or staged else dest + ".part"
         original_size = 0
         try:
             with open(tmp, "ab" if append else "wb") as f:
                 original_size = f.tell()
-                left = n
-                while left > 0:
-                    chunk = self.rfile.read(min(1024 * 1024, left))
-                    if not chunk:
-                        raise IOError("avbrutet")
-                    f.write(chunk)
-                    left -= len(chunk)
-            if not append:
+                self.read_upload(n, f)
+            if not (append or staged):
                 os.replace(tmp, dest)
             return True
         except OSError:
@@ -1016,6 +1006,10 @@ class AdminHandler(BaseHandler):
         hub = self.app.hub
         if hub is not None and p.startswith("/api/admin/quiz/"):
             with hub.storage_lock:
+                if p in ("/api/admin/quiz/new", "/api/admin/quiz/save"):
+                    error = hub.storage_error(self.app, int(self.headers.get("Content-Length") or 0))
+                    if error:
+                        return self.err(*error)
                 return self.admin_post(p, d)
         return self.admin_post(p, d)
 
@@ -1042,7 +1036,12 @@ class AdminHandler(BaseHandler):
                 quiz = lib.load(qid)
                 return self.send(200, _json({"ok": True, "problems": check(quiz, lib.media_dir(qid))}))
             if p == "/api/admin/quiz/duplicate":
-                qid = lib.duplicate(str(d.get("id")))
+                source = str(d.get("id"))
+                if a.hub is not None:
+                    error = a.hub.copy_error(a, source)
+                    if error:
+                        return self.err(*error)
+                qid = lib.duplicate(source)
                 if a.hub is not None:
                     a.hub.invalidate_usage(a)
                 return self.send(200, _json({"id": qid}))
@@ -1099,6 +1098,8 @@ class AdminHandler(BaseHandler):
         except KeyError:
             return self.err(404, "Quizet finns inte.")
         except (OSError, ValueError) as e:
+            if a.hub is not None and p in ("/api/admin/quiz/new", "/api/admin/quiz/save", "/api/admin/quiz/duplicate"):
+                a.hub.invalidate_usage(a)
             return self.err(500, f"Något gick fel: {e}")
         return self.err(404, "404")
 

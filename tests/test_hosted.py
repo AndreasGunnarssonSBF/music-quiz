@@ -19,7 +19,7 @@ os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
 
 import hosted  # noqa: E402
 from hosted import Hub, HubFull, main, serve  # noqa: E402
-from library import Library  # noqa: E402
+from library import Library, write_json  # noqa: E402
 from server import App  # noqa: E402
 
 A, B, C = "anna.a@helsingborg.se", "bertil.b@helsingborg.se", "carin.c@helsingborg.se"
@@ -244,6 +244,175 @@ def upload_tests(root):
               restarted.total_usage() == restarted.usage(reopened))
 
 
+def slow_upload_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a = hub.app_for_email(A)
+    hub.app_for_email(B)
+    change_a = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    change_b = {**change_a, "X-Forwarded-Email": B}
+    media = "/api/admin/media?id=exempelquiz&name=liten.mp3"
+    size = 4096
+    with ports(hub) as (_, qm):
+        for path in (media, "/api/admin/import"):
+            before = hub.usage(a)
+            hub.quota_bytes = before + size + 512
+            with closing(http.client.HTTPConnection("127.0.0.1", qm, timeout=3)) as upload:
+                upload.request("PUT", path, b"ID3", {**change_a, "Content-Length": str(size)})
+                until = time.monotonic() + 2
+                while time.monotonic() < until:
+                    if any(name.endswith(".part") for _, _, files in os.walk(a.lib.root) for name in files):
+                        break
+                    time.sleep(0.01)
+                else:
+                    check(f"{path} börjar ta emot kroppen", False)
+                with closing(http.client.HTTPConnection("127.0.0.1", qm, timeout=2)) as other:
+                    try:
+                        s = call(qm, "POST", "/api/admin/quiz/new", {"title": "B:s quiz"}, change_b, conn=other)[0]
+                    except TimeoutError:
+                        s = None
+                check(f"{path} blockerar inte skapande i B i två sekunder", s == 200)
+                if s == 200:
+                    with closing(http.client.HTTPConnection("127.0.0.1", qm, timeout=2)) as other:
+                        try:
+                            s = call(qm, "PUT", media, b"x" * 1024, change_a, conn=other)[0]
+                        except TimeoutError:
+                            s = None
+                    check("pågående uppladdning räknas mot bibliotekets kvot", s == 413)
+                    hub.total_bytes = hub.total_usage() + size + 512
+                    check("pågående uppladdning räknas mot serverns tak",
+                          call(qm, "PUT", media, b"x" * 1024, change_b)[0] == 507)
+                    hub.total_bytes = 100 * 1024**3
+                upload.sock.shutdown(socket.SHUT_WR)
+                response = upload.getresponse()
+                response.read()
+                check("avbrott städar filen och frigör reservationen",
+                      response.status == 400 and hub.usage(a) == before and not any(
+                          name.endswith(".part") for _, _, files in os.walk(a.lib.root) for name in files))
+            hub.quota_bytes = before + 1024
+            check("utrymmet kan användas direkt efter avbrottet",
+                  call(qm, "PUT", media, b"x" * 1024, change_a)[0] == 200)
+
+        with patch("hosted.UPLOAD_BODY_TIMEOUT", 0.2, create=True):
+            hub.quota_bytes = 2 * 1024**3
+            with closing(http.client.HTTPConnection("127.0.0.1", qm, timeout=1)) as upload:
+                upload.request("PUT", media, b"ID3", {**change_a, "Content-Length": str(size)})
+                try:
+                    response = upload.getresponse()
+                    response.read()
+                    s = response.status
+                except TimeoutError:
+                    s = None
+            check("kroppens tidsgräns gäller även när lästimeouten är längre", s == 400)
+
+        with patch("hosted.os.replace", side_effect=OSError("Provfel vid publicering")):
+            s, _, _ = call(qm, "PUT", media, b"ID3", change_a)
+        check("misslyckad publicering städar .part-filen och frigör reservationen",
+              s == 400 and not os.listdir(a.lib.tmp_dir) and not hub._reserved)
+
+
+def quiz_quota_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a = hub.app_for_email(A)
+    qid = a.lib.create("Original")
+    media = os.path.join(a.lib.media_dir(qid), "stor.mp3")
+    with open(media, "wb") as f:
+        f.write(b"x" * 4096)
+    copy_size = os.path.getsize(media) + os.path.getsize(os.path.join(a.lib.path(qid), "quiz.json"))
+    changes = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    paths = {"duplicate": {"id": qid}, "new": {"title": "Ett nytt quiz"},
+             "save": {"id": qid, "quiz": {"title": "Ändrat"}}}
+    with ports(hub) as (_, qm):
+        for action, body in paths.items():
+            n = copy_size if action == "duplicate" else len(json.dumps(body).encode())
+            ids, original = set(a.lib.list_ids()), a.lib.load(qid)
+            hub.quota_bytes, hub.total_bytes = hub.usage(a) + n - 1, 100 * 1024**3
+            s, data, _ = call(qm, "POST", f"/api/admin/quiz/{action}", body, changes)
+            check(f"quiz/{action} nekas med 413 när biblioteket är fullt",
+                  s == 413 and data["error"].startswith("Biblioteket är fullt"))
+            hub.quota_bytes, hub.total_bytes = 2 * 1024**3, hub.total_usage() + n - 1
+            s, data, _ = call(qm, "POST", f"/api/admin/quiz/{action}", body, changes)
+            check(f"quiz/{action} nekas med 507 när servern är full",
+                  s == 507 and data["error"] == hosted.SERVER_STORAGE_FULL)
+            check(f"nekad quiz/{action} ändrar inget", set(a.lib.list_ids()) == ids and a.lib.load(qid) == original)
+
+
+def restore_review_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    fixtures = ((A, [], "BCDF"), (B, {"step": None}, "GHJK"), (C, {"step": 3, "teams": []}, "LMNP"),
+                ("d@helsingborg.se", {"step": 3, "phones": True}, "QRST"))
+    for email, state, code in fixtures:
+        app = hub.app_for_email(email)
+        write_json(os.path.join(app.lib.state_dir, "room.json"),
+                   {"quiz": "exempelquiz", "code": code, "started": time.time()})
+        write_json(app.lib.state_file("exempelquiz"), state)
+    broken = Hub(root, QUIZ_URL, PLAY_URL)
+    try:
+        restored = broken.restore_active()
+    except Exception:
+        restored = None
+    check("trasiga spellägen hindrar inte att andra bibliotek återställs", restored == len(fixtures))
+    for _, state, code in fixtures:
+        app = broken.app_for_code(code)
+        valid = code == "QRST"
+        check(f"{code}: sparat läge {'återupptas' if valid else 'börjar från start'}", app is not None and
+              app.game.step == (state["step"] if valid else 0) and app.game.phones is valid and app.game.teams == {})
+
+    restarted = Hub(root, QUIZ_URL, PLAY_URL)
+    assign_code = restarted.assign_code
+
+    def fail_after_assign(app, code):
+        assigned = assign_code(app, code)
+        if code == "BCDF":
+            raise RuntimeError("Provfel under återställning")
+        return assigned
+
+    with patch.object(restarted, "assign_code", side_effect=fail_after_assign):
+        try:
+            restored = restarted.restore_active()
+        except Exception:
+            restored = None
+    check("oväntat återställningsfel stänger bara det berörda rummet",
+          restored == 3 and restarted.app_for_code("BCDF") is None and
+          restarted.app_for_email(A).game.quiz is None and restarted.app_for_code("QRST") is not None)
+
+    for email, missing in ((A, "last_used"), (B, "created")):
+        app = hub.app_for_email(email)
+        meta = {k: v for k, v in app._workspace.items() if k != missing}
+        write_json(os.path.join(app.lib.root, "ws.json"), meta)
+    with ports(Hub(root, QUIZ_URL, PLAY_URL)) as (_, qm):
+        for email, missing in ((A, "last_used"), (B, "created")):
+            try:
+                s, _, _ = call(qm, "GET", "/api/admin/info", headers={"X-Forwarded-Email": email})
+            except http.client.RemoteDisconnected:
+                s = None
+            check(f"ws.json utan {missing} ger ett svar", s == 200)
+
+
+def code_limit_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    with patch("hosted.time.monotonic", return_value=0) as now:
+        check("IPv6-adresser inom samma /64 delar hink",
+              hub.allow("2001:db8:0:1::1", "okänd kod", 1, 60) and
+              not hub.allow("2001:0db8:0:1::2", "okänd kod", 1, 60) and
+              hub.allow("2001:db8:0:2::1", "okänd kod", 1, 60))
+        now.return_value = 60
+        check("hinken öppnas igen efter en minut", hub.allow("2001:db8:0:1::2", "okänd kod", 1, 60))
+
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    with ports(hub) as (play, qm):
+        change = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+        call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, change)
+        app = hub.app_for_email(A)
+        with closing(http.client.HTTPConnection("127.0.0.1", play, timeout=2)) as conn:
+            def unknown(ip):
+                return call(play, "GET", "/r/AAAA", conn=conn, headers={"CF-Connecting-IP": ip})[0]
+
+            check("de första 600 okända koderna ryms i den globala hinken",
+                  all(unknown(f"2001:db8:1:{i:x}::1") == 404 for i in range(600)))
+            check("globalt tak ger 429 även för en ny adress", unknown("2001:db8:2::1") == 429)
+            check("globalt tak påverkar inte kända koder", call(play, "GET", f"/r/{app.code}")[0] == 200)
+
+
 def qm_tests(root):
     hub = Hub(root, QUIZ_URL, PLAY_URL)
     a_headers = {"X-Forwarded-Email": A}
@@ -263,8 +432,8 @@ def qm_tests(root):
             check("info ger hosted och adress", s == 200 and d["hosted"] is True and d["email"] == A and
                   d["folder"] == "" and d["usage"] == hub.usage(hub.app_for_email(A)) and d["quota"] == hub.quota_bytes)
             check("identitet följer inte med till nästa anrop", call(qm, "GET", info_path, conn=c)[0] == 401)
-        s, d, _ = call(qm, "GET", info_path, headers={"X-Auth-Request-Email": B})
-        check("X-Auth-Request-Email fungerar också", s == 200 and d["email"] == B)
+        s, _, _ = call(qm, "GET", info_path, headers={"X-Auth-Request-Email": B})
+        check("X-Auth-Request-Email ensamt ger 401", s == 401)
         check("X-Forwarded-Email har företräde",
               call(qm, "GET", info_path, headers={**a_headers, "X-Auth-Request-Email": B})[1]["email"] == A)
         check("ändrande anrop utan X-Musikquiz ger 403",
@@ -679,6 +848,10 @@ try:
         local_phone_tests(os.path.join(tmp, "local-phones"))
         bind_tests(os.path.join(tmp, "bind"))
         upload_tests(os.path.join(tmp, "upload"))
+        slow_upload_tests(os.path.join(tmp, "slow-upload"))
+        quiz_quota_tests(os.path.join(tmp, "quiz-quota"))
+        restore_review_tests(os.path.join(tmp, "restore-review"))
+        code_limit_tests(os.path.join(tmp, "code-limit"))
 finally:
     shutil.rmtree(tmp)
 
