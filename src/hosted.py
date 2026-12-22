@@ -14,7 +14,7 @@ from collections import Counter
 from contextlib import contextmanager
 from urllib.parse import parse_qs, urlparse, urlsplit
 
-from aihelp import DEFAULT_MODEL, DEFAULT_URL, AiClient, AiError, wrong_options
+from aihelp import NAME_ROUNDS, DEFAULT_MODEL, DEFAULT_URL, AiClient, AiError, library_pool, wrong_options
 from library import ImportTooLarge, Library, valid_id, write_json
 from server import ActiveQuiz, AdminHandler, App, PUBLIC_STATIC, PublicHandler, ROOM_NOT_FOUND, Server, _json
 
@@ -542,7 +542,9 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
             if not hub.allow(hub.workspace_id(app), "ai", 30, 3600):
                 return self.err(429, "Du har använt AI-hjälpen många gånger den senaste timmen. Försök igen senare.")
             try:
-                result = wrong_options(hub.ai, d.get("round"))
+                rnd = d.get("round")
+                names = isinstance(rnd, dict) and rnd.get("type") in NAME_ROUNDS
+                result = wrong_options(hub.ai, rnd, library_pool(app.lib) if names else None)
             except AiError as e:
                 return self.err(503, str(e))
             return self.send(200, _json(result))

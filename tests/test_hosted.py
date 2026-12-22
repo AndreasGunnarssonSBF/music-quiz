@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
 
 import hosted  # noqa: E402
-from aihelp import check_wrong  # noqa: E402
+from aihelp import check_wrong, library_pool, wrong_options  # noqa: E402
 from hosted import Hub, HubFull, main, serve  # noqa: E402
 from library import Library, write_json  # noqa: E402
 from server import APP_VERSION, App  # noqa: E402
@@ -1249,16 +1249,40 @@ def ai_tests(root):
             "items": [{"index": 0, "wrong": carola}], "failed": [2]}))
 
         marker = "Album " + "x" * 194
-        many = {"round": {"type": "image", "title": marker + "KAPAS", "instruction": "Vem gjorde albumet?", "questions": [
-            {"a": marker + "KAPAS", "correct": "Carola"} for _ in range(41)]}}
+        many = {"round": {"type": "trivia", "title": marker + "KAPAS", "instruction": "Vem gjorde albumet?", "questions": [
+            {"q": marker + "KAPAS", "correct": "Carola"} for _ in range(41)]}}
         script.clear()
         script.append((200, answer(*[(i, carola) for i in range(1, 41)])))
         status, data = suggest(qm, many)
         prompt = requests[-1][2]["messages"][-1]["content"] if status == 200 else ""
         check("AI tar högst 40 frågor och kapar text vid 200 tecken",
               status == 200 and len(data.get("items", [])) == 40 and data.get("failed") == [40] and
-              f"Album: {marker} | Rätt svar: Carola" in prompt and "KAPAS" not in prompt)
+              f"Fråga: {marker} | Rätt svar: Carola" in prompt and "KAPAS" not in prompt)
         check("AI-prompten tar med rundans instruktion", 'Lagen får frågan: "Vem gjorde albumet?"' in prompt)
+        free_schema = requests[-1][2]["response_format"]["json_schema"]["schema"] if status == 200 else {}
+        check("textfrågor har fria alternativ och låg temperatur",
+              "VERKLIGA SVAR" not in prompt and requests[-1][2].get("temperature") == 0.2 and
+              "enum" not in free_schema["properties"]["questions"]["items"]["properties"]["wrong"]["items"])
+
+        # Låtrundor: alternativen får bara komma ur verkliga svar i biblioteket (exempelquizets barnvisor).
+        songs = {"round": {"type": "video", "title": "Visor", "instruction": "Vilken visa är det?",
+                           "questions": [{"song": "", "correct": "Blinka lilla stjärna"}]}}
+        real = ["Broder Jakob", "Imse vimse spindel", "Happy Birthday"]
+        script.clear()
+        script.extend([(200, answer((1, ["Trolltunga", *real[:2]]))),
+                       (200, answer((1, ["broder jakob", "IMSE VIMSE SPINDEL", "Happy Birthday"])))])
+        before = len(requests)
+        check("låtrunda underkänner påhittade titlar och skriver listans stavning",
+              suggest(qm, songs) == (200, {"items": [{"index": 0, "wrong": real}], "failed": []}))
+        first = requests[before][2] if len(requests) == before + 2 else {}
+        pool_prompt = first.get("messages", [{}])[-1].get("content", "")
+        enum = (first.get("response_format", {}).get("json_schema", {}).get("schema", {}).get("properties", {})
+                .get("questions", {}).get("items", {}).get("properties", {}).get("wrong", {}).get("items", {}).get("enum", []))
+        check("låtrundan får listan VERKLIGA SVAR ur biblioteket och ett enum i schemat",
+              "VERKLIGA SVAR" in pool_prompt and "Broder Jakob" in pool_prompt and set(real) <= set(enum))
+        script.clear()
+        script.extend([(200, answer((1, ["Trolltunga", *real[:2]]))), (200, answer((1, ["Allrune", *real[:2]])))])
+        check("låtrunda med påhitt två gånger ger failed", suggest(qm, songs) == (200, {"items": [], "failed": [0]}))
 
         busy = "AI-hjälpen är upptagen. Försök igen om en stund."
         unavailable = "AI-hjälpen svarar inte just nu. Försök igen senare."
@@ -1305,6 +1329,31 @@ def ai_tests(root):
     check("check_wrong godkänner skilda årtal och artister",
           check_wrong("1972", ["1974", "1980", "1969"]) is None and
           check_wrong("Pearl Jam", ["Nirvana", "Soundgarden", "Radiohead"]) is None)
+    check("check_wrong kräver tal när rätt svar är ett tal",
+          check_wrong("1974", ["1972", "ABBA", "1980"]) is not None)
+
+    class FakeLib:
+        def list_ids(self):
+            return ["a", "trasig"]
+
+        def load(self, qid):
+            if qid == "trasig":
+                raise ValueError("trasig json")
+            return {"rounds": [
+                {"type": "trivia", "questions": [{"options": ["Halmstad", "Malmö", "Lund", "Visby"]}]},
+                {"type": "video", "questions": [{"options": ["Waterloo", "Euphoria", "Heroes", "Tornerna"]},
+                                                {"ai": True, "options": ["Främling", "Påhittad", "Trolltunga", ""]}]}]}
+
+    pool = library_pool(FakeLib())
+    check("svarsbanken tar låtrundornas svar, quizmasterns egna alternativ och rätt svar på AI-frågor",
+          pool == ["Waterloo", "Euphoria", "Heroes", "Tornerna", "Främling"])
+
+    class NoCalls:
+        def chat(self, *args, **kwargs):
+            raise AssertionError("modellen ska inte anropas")
+
+    few = wrong_options(NoCalls(), {"type": "video", "questions": [{"correct": "Waterloo"}]}, ["Euphoria", "Heroes"])
+    check("för få verkliga svar ger failed utan att modellen anropas", few == {"items": [], "failed": [0]})
 
 
 tmp = tempfile.mkdtemp(prefix="musikquiz-hosted-")
