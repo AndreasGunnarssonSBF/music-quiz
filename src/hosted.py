@@ -287,8 +287,8 @@ class Hub:
     def storage_error(self, app, n):
         usage = self.usage(app)
         if usage + self._reserved[self.workspace_id(app)] + n > self.quota_bytes:
-            used = f"{usage / 1024**3:.2f}".replace(".", ",")
-            quota = f"{self.quota_bytes / 1024**3:.2f}".replace(".", ",")
+            used = f"{usage / 1024**3:.1f}".removesuffix(".0").replace(".", ",")
+            quota = f"{self.quota_bytes / 1024**3:.1f}".removesuffix(".0").replace(".", ",")
             return 413, f"Biblioteket är fullt ({used} av {quota} GB). Ta bort ett quiz eller några filer."
         if self.total_usage() + sum(self._reserved.values()) + n > self.total_bytes:
             return 507, SERVER_STORAGE_FULL

@@ -27,7 +27,7 @@ import library
 from library import Library, check, prepare
 from tunnel import Tunnel, resource_dir
 
-APP_VERSION = "2.3"
+APP_VERSION = "3.0"
 STATIC_DIR = os.path.join(resource_dir(), "static")
 MAX_TEAMS = 80
 MAX_ANSWER_IMAGES = 6

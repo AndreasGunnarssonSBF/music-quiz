@@ -148,7 +148,7 @@ function dialog(title, html, buttons, onOpen) {
     const inp = d.querySelector("input.t"); if (inp) inp.focus();
   });
 }
-const mb = (n) => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? Math.max(1, Math.round(n / 1e3)) + " kB" : "ingen media";
+const mb = (n) => n > 1e9 ? (n / 2 ** 30).toFixed(1).replace(/\.0$/, "").replace(".", ",") + " GB" : n > 1e6 ? Math.round(n / 1e6) + " MB" : n > 0 ? Math.max(1, Math.round(n / 1e3)) + " kB" : "ingen media";
 
 async function readInfo() {
   const r = await fetch("/api/admin/info", { cache: "no-store" });
