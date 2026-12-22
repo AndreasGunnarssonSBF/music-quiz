@@ -14,6 +14,7 @@ from collections import Counter
 from contextlib import contextmanager
 from urllib.parse import parse_qs, urlparse, urlsplit
 
+from aihelp import DEFAULT_MODEL, DEFAULT_URL, AiClient, AiError, wrong_options
 from library import ImportTooLarge, Library, valid_id, write_json
 from server import ActiveQuiz, AdminHandler, App, PUBLIC_STATIC, PublicHandler, ROOM_NOT_FOUND, Server, _json
 
@@ -71,7 +72,7 @@ class Hub:
     def __init__(self, root: str, quiz_url: str, play_url: str,
                  domains: tuple[str, ...] = ("helsingborg.se",),
                  quota_bytes: int = 2 * 1024**3, max_workspaces: int = 40,
-                 total_bytes: int = 100 * 1024**3):
+                 total_bytes: int = 100 * 1024**3, ai: AiClient | None = None):
         self.root = root
         self.quiz_url = quiz_url
         self.play_url = play_url
@@ -79,6 +80,7 @@ class Hub:
         self.quota_bytes = quota_bytes
         self.max_workspaces = max_workspaces
         self.total_bytes = total_bytes
+        self.ai = ai
         self.ws_root = os.path.join(root, "ws")
         os.makedirs(self.ws_root, exist_ok=True)
         self._lock = threading.Lock()
@@ -534,6 +536,16 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
             return self.send(200, _json({"link": f"{hub.quiz_url}/dela/{token}"}))
         if p == "/api/admin/share/accept":
             return self.accept_share(d.get("token"))
+        if p == "/api/admin/ai/wrong":
+            if hub.ai is None:
+                return self.err(404, "Hittades inte.")
+            if not hub.allow(hub.workspace_id(app), "ai", 30, 3600):
+                return self.err(429, "Du har använt AI-hjälpen många gånger den senaste timmen. Försök igen senare.")
+            try:
+                result = wrong_options(hub.ai, d.get("round"))
+            except AiError as e:
+                return self.err(503, str(e))
+            return self.send(200, _json(result))
         return super().admin_post(p, d)
 
     def accept_share(self, token):
@@ -862,8 +874,14 @@ def main() -> None:
     except ValueError:
         raise SystemExit("Portar, utrymmesgränser och antal bibliotek måste anges som heltal.") from None
     domains = tuple(os.environ.get("MUSIKQUIZ_DOMAINS", "helsingborg.se").split(","))
+    key = os.environ.get("MUSIKQUIZ_AI_KEY", "").strip()
+    ai = None
+    if key:
+        url = os.environ.get("MUSIKQUIZ_AI_URL", "").strip() or DEFAULT_URL
+        model = os.environ.get("MUSIKQUIZ_AI_MODEL", "").strip() or DEFAULT_MODEL
+        ai = AiClient(url, key, model)
     hub = Hub(os.environ.get("MUSIKQUIZ_DATA", "/data"), quiz_url, play_url, domains=domains,
-              quota_bytes=quota_bytes, max_workspaces=max_workspaces, total_bytes=total_bytes)
+              quota_bytes=quota_bytes, max_workspaces=max_workspaces, total_bytes=total_bytes, ai=ai)
     hub.restore_active()
     servers = serve(hub, play_port, qm_port, host=os.environ.get("MUSIKQUIZ_BIND", "0.0.0.0"))
     try:

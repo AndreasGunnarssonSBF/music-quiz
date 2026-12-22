@@ -344,6 +344,7 @@ function aiQuiz() {
   AI.open({
     title: "Skapa quiz med AI",
     intro: "Du behöver inget konto i appen. Instruktionen kopieras till Claude eller ChatGPT, och svaret klistras tillbaka här. AI:n skriver frågor, svarsalternativ och fakta. Musik och bilder lägger du in själv efteråt – dra in alla filer på en gång i redigeraren.",
+    note: INFO?.ai ? "Stadens AI används bara för fel alternativ. Hela quiz skapas med Claude eller ChatGPT, eftersom den lokala modellen hittar på för mycket fakta." : "",
     formHtml: `
       <div class="field"><label class="f" for="aiTheme">Tema</label><input class="t" id="aiTheme" name="theme" required maxlength="200" placeholder="T.ex. 80-talets svenska pop, Eurovision, filmmusik"></div>
       <div class="grid2">

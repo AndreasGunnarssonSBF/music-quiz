@@ -1,5 +1,4 @@
-// AI-hjälp utan konto: appen skriver en instruktion som kopieras till Claude eller ChatGPT,
-// och AI:ns svar (JSON) klistras tillbaka. Ingen nyckel, ingen kostnad, inget skickas från appen.
+// AI-hjälp med en kopierbar instruktion och, i webbläget, förslag från stadens AI.
 (function () {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const TYPE_SV = { trivia: "textfrågor", video: "låtar", image: "skivomslag" };
@@ -112,13 +111,18 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
     return dlg;
   }
   /**
-   * open({ title, intro, formHtml, getPrompt(form) -> string, apply(json, form) -> Promise<string|void>, applyLabel })
+   * open({ title, intro, note, formHtml, getPrompt, apply, applyLabel, suggest })
    */
   function open(o) {
     const d = ensureDialog();
     d.innerHTML = `<button class="iconbtn ai-x" title="Stäng">✕</button>
       <h3>✨ ${esc(o.title)}</h3>
+      ${o.suggest ? `<button class="btn sm" data-a="suggest">Föreslå med stadens AI</button>
+      <p class="hint">Förslagen kommer från stadens egen AI-tjänst. Frågorna lämnar inte staden. Kontrollera förslagen – AI:n kan ta fel.</p>
+      <p class="hint" data-ai-status role="status"></p>
+      <h4>Eller använd Claude eller ChatGPT</h4>` : ""}
       ${o.intro ? `<p class="hint" style="margin-top:0">${o.intro}</p>` : ""}
+      ${o.note ? `<p class="hint">${esc(o.note)}</p>` : ""}
       <form class="ai-form" onsubmit="return false">${o.formHtml || ""}</form>
       <ol class="ai-steps">
         <li><b>Kopiera instruktionen</b>
@@ -138,6 +142,29 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
     form.addEventListener("input", refresh);
     refresh();
     const err = d.querySelector(".ai-err");
+    const suggest = d.querySelector('[data-a="suggest"]');
+    if (suggest) {
+      const status = d.querySelector("[data-ai-status]");
+      suggest.onclick = async () => {
+        const isCurrent = () => d.open && suggest.isConnected;
+        status.textContent = "";
+        status.classList.remove("err");
+        suggest.disabled = true;
+        suggest.textContent = "Hämtar förslag…";
+        try {
+          const message = await o.suggest(isCurrent);
+          if (isCurrent()) status.textContent = message;
+        } catch (e) {
+          if (isCurrent()) {
+            status.classList.add("err");
+            status.textContent = e.message;
+          }
+        } finally {
+          suggest.disabled = false;
+          suggest.textContent = "Föreslå med stadens AI";
+        }
+      };
+    }
     d.querySelector(".ai-x").onclick = () => d.close();
     d.querySelector('[data-a="close"]').onclick = () => d.close();
     d.querySelector('[data-a="copy"]').onclick = async (e) => {
@@ -160,7 +187,7 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
       finally { e.target.disabled = false; }
     };
     d.showModal();
-    const first = form.querySelector("input, textarea");
+    const first = suggest || form.querySelector("input, textarea");
     if (first) first.focus();
   }
 

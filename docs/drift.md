@@ -60,6 +60,14 @@ docker exec sbf-musikquiz2 python src/hosted.py admin delete <id eller adress> -
 Taken: 2 GB per bibliotek, högst 40 bibliotek, högst 100 GB sammanlagt. De ändras med `MUSIKQUIZ_QUOTA_GB`,
 `MUSIKQUIZ_MAX_WS` och `MUSIKQUIZ_TOTAL_GB` under `environment` i `deploy/docker-compose.yml`.
 
+## Stadens AI
+
+Lägg till `MUSIKQUIZ_AI_KEY` i `deploy/.env` med en nyckel av klassen intern från FormA(I) med scope `ai:chat`.
+Starta om med samma Compose-kommando som vid en uppdatering. Utan nyckel är funktionen av. Appen använder
+`https://formaapi.sbfgid.se/v1/ai/chat/completions` och modellen `hbg-coder` som förval. Vid behov kan
+`MUSIKQUIZ_AI_URL` och `MUSIKQUIZ_AI_MODEL` sättas under appens `environment` i Compose-filen.
+Varje bibliotek kan be om felalternativ högst 30 gånger i timmen.
+
 ## Loggar
 
 ```sh

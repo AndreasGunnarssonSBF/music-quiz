@@ -841,14 +841,17 @@ class AdminHandler(BaseHandler):
                     "folder": lib.root, "conn": conn if conn is not None else a.connection()}
             if a.hub is not None:
                 info.update(hosted=True, email=a.hub.workspace_email(a), usage=a.hub.usage(a),
-                            quota=a.hub.quota_bytes, folder="")
+                            quota=a.hub.quota_bytes, folder="", ai=a.hub.ai is not None)
             return self.send(200, _json(info))
         if p == "/api/admin/quiz":
             qid = (qs.get("id") or [""])[0]
             try:
                 quiz = lib.load(qid)
-                return self.send(200, _json({"id": qid, "quiz": quiz, "media": lib.media_files(qid),
-                                             "problems": check(quiz, lib.media_dir(qid))}))
+                result = {"id": qid, "quiz": quiz, "media": lib.media_files(qid),
+                          "problems": check(quiz, lib.media_dir(qid))}
+                if a.hub is not None:
+                    result["ai"] = a.hub.ai is not None
+                return self.send(200, _json(result))
             except (KeyError, OSError, ValueError):
                 return self.err(404, "Quizet finns inte.")
         if p == "/api/admin/export":

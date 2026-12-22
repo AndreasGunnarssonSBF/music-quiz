@@ -120,6 +120,7 @@ const MURL = (f) => esc(`/qmedia/${encodeURIComponent(ID)}/${encodeURIComponent(
 const isImg = (f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f || "");
 const isAud = (f) => /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(f || "");
 let Q = null, MEDIA = new Set(), PROBLEMS = [];
+let AI_ENABLED = false;
 const collapsed = new Set();
 
 const TYPES = {
@@ -137,6 +138,7 @@ async function load() {
   sessionRestored();
   $("#editor").classList.remove("hidden");
   Q = d.quiz; MEDIA = new Set(d.media); PROBLEMS = d.problems;
+  AI_ENABLED = d.ai === true;
   Q.rules = Q.rules || []; Q.rounds = Q.rounds || [];
   $("#title").value = Q.title || "";
   $("#rules").value = Q.rules.join("\n");
@@ -666,12 +668,55 @@ function wireQuestion(card) {
 function swapSet(set, a, b) { const ha = set.has(a), hb = set.has(b); set.delete(a); set.delete(b); if (ha) set.add(b); if (hb) set.add(a); }
 
 // --- AI: fel alternativ för en runda ----------------------------------------------------
+async function suggestWrong(ri, round, isCurrent) {
+  const field = { trivia: "q", video: "song", image: "a" }[round.type] || "q";
+  const questions = round.questions.map((q) => {
+    const options = q.options || [];
+    const correct = options[0];
+    if (typeof correct !== "string" || !correct.trim() || (options[1] && options[2] && options[3])) return null;
+    return { [field]: q[field], correct, others: options.slice(1, 4) };
+  });
+  if (!questions.some(Boolean)) return "Inga tomma fel alternativ att fylla i för frågor med rätt svar.";
+  const response = await fetch("/api/admin/ai/wrong", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Musikquiz": "1" },
+    body: JSON.stringify({ round: { title: round.title, type: round.type, instruction: round.instruction, questions } }),
+  }).catch(() => { throw new Error("Kunde inte hämta förslag. Försök igen senare."); });
+  const allowed = sessionAllows(response.status);
+  const result = await response.json().catch(() => ({}));
+  if (!allowed) throw new Error(result.error || "Du har loggats ut. Logga in igen och försök på nytt.");
+  if (!response.ok) throw new Error(result.error || "Kunde inte hämta förslag. Försök igen senare.");
+  if (!isCurrent() || Q.rounds[ri] !== round) return "";
+  if (!Array.isArray(result.items) || !Array.isArray(result.failed)) throw new Error("Svaret gick inte att läsa.");
+
+  let count = 0;
+  for (const { index, wrong } of result.items) {
+    const q = round.questions[index];
+    if (!questions[index] || !q || q.options[0] !== questions[index].correct) continue;
+    let used = 0;
+    for (let i = 1; i < 4 && used < wrong.length; i++) {
+      if (!q.options[i]) q.options[i] = wrong[used++];
+    }
+    if (used) {
+      q.ai = true;
+      count++;
+    }
+  }
+  if (count) { changed(); renderRounds(); }
+  const summary = `Förslag till ${count} ${count === 1 ? "fråga" : "frågor"}.`;
+  if (!result.failed.length) return summary;
+  const names = new Intl.ListFormat("sv").format(result.failed.map((i) => String(i + 1)));
+  const missed = result.failed.length === 1 ? "1 fråga fick inget förslag" : `${result.failed.length} frågor fick inga förslag`;
+  return `${summary} ${missed} (fråga ${names}) – ${result.failed.length === 1 ? "skriv det själv" : "skriv dem själv"}.`;
+}
+
 function aiWrong(ri) {
   const r = Q.rounds[ri];
   if (!(r.questions || []).some((q) => (q.options || [])[0])) return toast("Skriv rätt svar på frågorna först.", true);
   AI.open({
     title: `Fel alternativ med AI – runda ${ri + 1}`,
     intro: "AI:n föreslår tre trovärdiga fel alternativ till varje fråga i rundan.",
+    suggest: AI_ENABLED ? (isCurrent) => suggestWrong(ri, r, isCurrent) : null,
     formHtml: `<label class="chk"><input type="checkbox" name="replace"> Ersätt fel alternativ som redan är ifyllda</label>`,
     getPrompt: () => AI.wrongPrompt(r),
     applyLabel: "Fyll i alternativen",

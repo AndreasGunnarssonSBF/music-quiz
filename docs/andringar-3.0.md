@@ -28,6 +28,11 @@ Skrivbordsappen finns kvar som reserv för den som vill köra utan internet.
 - **Import i delar:** stora quizfiler skickas i bitar om 32 MB, med förlopp och ett nytt försök per bit. Det gäller också i appen.
 - **Papperskorgen:** ett borttaget quiz finns kvar i sju dagar.
 - **Gränser i webbversionen:** 95 MB per fil, 2 GB per bibliotek och 40 bibliotek. Biblioteket visar hur mycket som är använt.
+- **Föreslå med stadens AI** (bara webbversionen, när driften har lagt in en nyckel): i redigeraren fyller stadens egen språkmodell
+  i tomma fel svarsalternativ för en runda, på ungefär en sekund. Servern underkänner förslag som innehåller rätt svar, dubbletter
+  eller för lång text, frågar om en gång och säger annars vilka frågor quizmastern får skriva själv. Det quizmastern redan skrivit
+  skrivs aldrig över. Frågorna lämnar inte staden. Hela quiz skapas fortfarande med Claude eller ChatGPT: i provet hittade den lokala
+  modellen på årtal och låtar när den fick skriva frågor själv.
 
 ## Nytt för lagen
 
@@ -57,7 +62,9 @@ Skrivbordsappen finns kvar som reserv för den som vill köra utan internet.
 
 - Ny modul `src/hosted.py` med två portar i en process, och `deploy/` med Dockerfile, Compose och oauth2-proxy-grinden för Mac Studio.
 - Adminkommandon: `admin list`, `admin restore` och `admin delete`. Se `docs/drift.md`.
-- Testerna: `tests/test_server.py` (32 kontroller, oförändrad) och nya `tests/test_hosted.py` (120 kontroller). Båda körs i
+- AI-hjälpen slås på med `MUSIKQUIZ_AI_KEY` i `deploy/.env`: en FormA(I)-nyckel med klassen intern och scope `ai:chat`. Modellen är
+  `hbg-coder`. Spärrar: 30 anrop per bibliotek och timme, högst 2 samtidiga och 40 frågor per anrop. Utan nyckel syns ingen knapp.
+- Testerna: `tests/test_server.py` (32 kontroller, oförändrad) och nya `tests/test_hosted.py` (254 kontroller, varav AI-hjälpen mot en låtsad tjänst). Båda körs i
   release-flödet.
 
 ## Inte provat än

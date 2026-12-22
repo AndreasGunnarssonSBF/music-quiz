@@ -17,6 +17,7 @@ services:
     environment:
       MUSIKQUIZ_QUIZ_URL: "https://quiz.sbfgid.se"
       MUSIKQUIZ_PLAY_URL: "https://spela.sbfgid.se"
+      MUSIKQUIZ_AI_KEY: "${MUSIKQUIZ_AI_KEY:-}"
     volumes:
       - "${MUSIKQUIZ_DATA_DIR:-/Users/1admin/srv/musikquiz-data}:/data"
     # Utväg om uid 10001 inte får skriva i datamappen genom Colima (se docs/drift.md):

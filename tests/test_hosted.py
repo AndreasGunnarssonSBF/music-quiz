@@ -8,9 +8,12 @@ import shutil
 import socket
 import sys
 import tempfile
+import threading
 import time
 import zipfile
+from collections import deque
 from contextlib import closing, contextmanager, redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,9 +21,10 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
 
 import hosted  # noqa: E402
+from aihelp import check_wrong  # noqa: E402
 from hosted import Hub, HubFull, main, serve  # noqa: E402
 from library import Library, write_json  # noqa: E402
-from server import App  # noqa: E402
+from server import APP_VERSION, App  # noqa: E402
 
 A, B, C = "anna.a@helsingborg.se", "bertil.b@helsingborg.se", "carin.c@helsingborg.se"
 QUIZ_URL, PLAY_URL = "https://quiz.example.test", "https://spela.example.test"
@@ -1132,6 +1136,177 @@ def admin_tests(root):
           and b.lib.load(qid + "-2")["title"] == title)
 
 
+@contextmanager
+def fake_ai():
+    script, requests = deque(), []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests.append((self.path, self.headers, payload))
+            status, body = script.popleft() if script else (500, b"")
+            data = body if isinstance(body, bytes) else json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/v1/ai/chat/completions", script, requests
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def ai_tests(root):
+    endpoint = "/api/admin/ai/wrong"
+    key = "testnyckel-som-inte-far-visas"
+    question_text = "Vilken artist vann i Rom?"
+    carola = ["Lena Philipsson", "Kikki Danielsson", "Charlotte Perrelli"]
+    loreen = ["Måns Zelmerlöw", "Darin", "Eric Saade"]
+    round_data = {"title": "Eurovision", "type": "trivia", "questions": [
+        {"q": question_text, "correct": "Carola", "others": ["Sanna Nielsen"]},
+        {"q": "Fråga utan svar", "correct": ""},
+        {"q": "Vilken artist vann i Malmö?", "correct": "Loreen"},
+    ]}
+    body = {"round": round_data}
+    auth = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    replies = []
+    log = io.StringIO()
+
+    def configured_hub(**env):
+        settings = {"MUSIKQUIZ_DATA": root, "MUSIKQUIZ_QUIZ_URL": QUIZ_URL, "MUSIKQUIZ_PLAY_URL": PLAY_URL,
+                    "NO_PROXY": "127.0.0.1"}
+        with patch.dict(os.environ, {**settings, **env}, clear=True), \
+                patch.object(sys, "argv", ["hosted.py"]), patch.object(hosted, "serve", return_value=()) as start, \
+                patch.object(threading, "Event"):
+            main()
+        return start.call_args.args[0]
+
+    def answer(*items, finish="stop"):
+        questions = [{"n": n, "wrong": wrong} for n, wrong in items]
+        return {"choices": [{"finish_reason": finish, "message": {"content": json.dumps({"questions": questions})}}]}
+
+    def suggest(port, payload=body, headers=auth):
+        result = call(port, "POST", endpoint, payload, headers)
+        replies.append(result[1])
+        return result[:2]
+
+    with redirect_stderr(log), ports(configured_hub()) as (_, qm):
+        info = call(qm, "GET", "/api/admin/info", headers=auth)[1]
+        replies.append(info)
+        check("utan nyckel är AI av och vägen ger 404", info.get("ai") is False and suggest(qm)[0] == 404)
+
+    with fake_ai() as (url, script, requests), redirect_stderr(log), \
+            ports(configured_hub(MUSIKQUIZ_AI_KEY=key, MUSIKQUIZ_AI_URL=url, MUSIKQUIZ_AI_MODEL="testmodell")) as (play, qm):
+        info = call(qm, "GET", "/api/admin/info", headers=auth)[1]
+        replies.append(info)
+        editor_info = call(qm, "GET", "/api/admin/quiz?id=exempelquiz", headers=auth)[1]
+        replies.append(editor_info)
+        check("med nyckel är AI på i biblioteket och redigeraren",
+              info.get("ai") is True and editor_info.get("ai") is True)
+        check("AI kräver SSO och CSRF", suggest(qm, headers={})[0] == 401 and
+              suggest(qm, headers={"X-Forwarded-Email": A})[0] == 403)
+        check("AI finns inte på spelporten", suggest(play)[0] == 404)
+        check("AI kräver rätt svar", suggest(qm, {"round": {"questions": [{"correct": " "}]}}) ==
+              (503, {"error": "Skriv rätt svar först."}) and not requests)
+
+        script.append((200, answer((1, carola), (3, loreen))))
+        check("AI ger tre alternativ och behåller frågornas index", suggest(qm) == (200, {
+            "items": [{"index": 0, "wrong": carola}, {"index": 2, "wrong": loreen}], "failed": []}))
+        path, headers, payload = requests[-1] if requests else ("", {}, {})
+        response_format = payload.get("response_format", {})
+        questions = response_format.get("json_schema", {}).get("schema", {}).get("properties", {}).get("questions", {})
+        wrong = questions.get("items", {}).get("properties", {}).get("wrong", {})
+        check("AI skickar API-huvuden, modell och strikt schema", path == "/v1/ai/chat/completions" and
+              headers.get("Authorization") == "Bearer " + key and headers.get("User-Agent") == f"musikquiz/{APP_VERSION}"
+              and payload.get("model") == "testmodell" and response_format.get("type") == "json_schema"
+              and response_format.get("json_schema", {}).get("strict") is True
+              and questions.get("minItems") == questions.get("maxItems") == 2
+              and wrong.get("minItems") == wrong.get("maxItems") == 3)
+
+        script.clear()
+        script.extend([(200, answer((1, ["Carola Häggkvist", *carola[1:]]), (3, loreen))),
+                       (200, answer((1, carola)))])
+        before = len(requests)
+        check("AI ersätter ett underkänt svar", suggest(qm) == (200, {
+            "items": [{"index": 0, "wrong": carola}, {"index": 2, "wrong": loreen}], "failed": []}))
+        retry = requests[-1][2]["messages"][-1]["content"] if len(requests) == before + 2 else ""
+        check("omförsöket skickar bara den underkända frågan med orsak",
+              question_text in retry and "Carola" in retry and "Loreen" not in retry and "Orsak" in retry)
+
+        script.clear()
+        script.extend([(200, answer((1, carola), (3, ["Loreen (2012 version)", *loreen[1:]]))),
+                       (200, answer((3, ["Loreen Jansson", *loreen[1:]])))])
+        check("två underkända svar lägger frågan i failed", suggest(qm) == (200, {
+            "items": [{"index": 0, "wrong": carola}], "failed": [2]}))
+
+        marker = "Album " + "x" * 194
+        many = {"round": {"type": "image", "title": marker + "KAPAS", "instruction": "Vem gjorde albumet?", "questions": [
+            {"a": marker + "KAPAS", "correct": "Carola"} for _ in range(41)]}}
+        script.clear()
+        script.append((200, answer(*[(i, carola) for i in range(1, 41)])))
+        status, data = suggest(qm, many)
+        prompt = requests[-1][2]["messages"][-1]["content"] if status == 200 else ""
+        check("AI tar högst 40 frågor och kapar text vid 200 tecken",
+              status == 200 and len(data.get("items", [])) == 40 and data.get("failed") == [40] and
+              f"Album: {marker} | Rätt svar: Carola" in prompt and "KAPAS" not in prompt)
+        check("AI-prompten tar med rundans instruktion", 'Lagen får frågan: "Vem gjorde albumet?"' in prompt)
+
+        busy = "AI-hjälpen är upptagen. Försök igen om en stund."
+        unavailable = "AI-hjälpen svarar inte just nu. Försök igen senare."
+        invalid = "AI-hjälpen gav ett svar som inte gick att använda."
+        config = "AI-hjälpen är inte rätt inställd. Hör av dig till Andreas."
+        for name, response, message in [
+                ("429", (429, {"error": key}), busy),
+                ("500", (500, {"detail": key}), unavailable),
+                ("401", (401, {"error": key}), config),
+                ("403", (403, {"error": key}), config),
+                ("trasig JSON", (200, b"inte JSON"), invalid),
+                ("saknat innehåll", (200, {"choices": [{"message": {}}]}), invalid),
+                ("trasig JSON i content", (200, {"choices": [{"message": {"content": "inte JSON"}}]}), invalid),
+                ("finish_reason length", (200, answer((1, carola), (3, loreen), finish="length")), invalid),
+                ("nyckel i innehållet", (200, answer((1, [key, *carola[1:]]), (3, loreen))), invalid)]:
+            script.clear()
+            script.append(response)
+            check(f"AI-tjänstens {name} ger rätt 503", suggest(qm) == (503, {"error": message}))
+
+        auth_b = {**auth, "X-Forwarded-Email": B}
+        single = {"round": {"questions": [round_data["questions"][0]]}}
+        script.clear()
+        script.extend([(200, answer((1, carola)))] * 31)
+        before = len(requests)
+        statuses = [suggest(qm, single, auth_b)[0] for _ in range(31)]
+        check("AI-spärren tillåter högst 30 anrop per bibliotek och timme",
+              statuses == [200] * 30 + [429] and len(requests) == before + 30 and replies[-1] == {
+                  "error": "Du har använt AI-hjälpen många gånger den senaste timmen. Försök igen senare."})
+        check("AI-spärren gäller inte andra bibliotek", suggest(qm, single)[0] == 200)
+
+    check("AI-nyckeln syns varken i svar eller logg", key not in str(replies) and key not in log.getvalue())
+    check("AI-frågorna och förslagen loggas inte", question_text not in log.getvalue() and
+          all(option not in log.getvalue() for option in carola + loreen))
+
+    for correct, bad in [("Carola", "Carola Häggkvist"), ("Loreen", "Loreen (2012 version)"),
+                         ("Roxette", "Roxette (featuring …)"), ("Roxette", "ROXETTE!"),
+                         ("Pearl Jam", "Pearl"), ("Pearl Jam", "Pearl Harbor"), ("Nirvana", "  ")]:
+        check(f"check_wrong underkänner {bad!r} för {correct}", check_wrong(correct, [bad, "ABBA", "Queen"]) is not None)
+    check("check_wrong underkänner fel antal, för lång text, dubbletter och befintliga alternativ",
+          check_wrong("Nirvana", ["ABBA", "Queen"]) is not None and
+          check_wrong("Nirvana", ["x" * 81, "ABBA", "Queen"]) is not None and
+          check_wrong("Nirvana", ["ABBA", " abba! ", "Queen"]) is not None and
+          check_wrong("Nirvana", ["ABBA", "Queen", "Europe"], ("europe.",)) is not None)
+    check("check_wrong godkänner skilda årtal och artister",
+          check_wrong("1972", ["1974", "1980", "1969"]) is None and
+          check_wrong("Pearl Jam", ["Nirvana", "Soundgarden", "Radiohead"]) is None)
+
+
 tmp = tempfile.mkdtemp(prefix="musikquiz-hosted-")
 try:
     hub_tests(os.path.join(tmp, "hub"))
@@ -1154,6 +1329,7 @@ try:
         mp3_clip_tests(os.path.join(tmp, "mp3"))
         share_tests(os.path.join(tmp, "shares"))
         admin_tests(os.path.join(tmp, "admin"))
+        ai_tests(os.path.join(tmp, "ai"))
 finally:
     shutil.rmtree(tmp)
 
