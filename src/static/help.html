@@ -36,6 +36,12 @@
   </ol>
   <p class="hint">Tips för låtar: spela upp filen i redigeraren, pausa där musiken ska börja och tryck <b>Sätt start här</b>.</p>
 
+  <h2>Färdiga quiz</h2>
+  <p>Öppna <b>📚 Färdiga quiz</b> i biblioteket. Varje kort visar vad quizet handlar om, svårighetsgrad och antal frågor. Tryck <b>Lägg till i mitt bibliotek</b> för att få en egen kopia som du kan spela och redigera.</p>
+
+  <h2>Egna frågor</h2>
+  <p>Öppna <b>📝 Egna frågor</b> och använd <b>Kopiera mall</b> för att se formatet. Från Excel kan du klistra in en rad per fråga, med kolumnerna Fråga, Rätt svar, Fel 1, Fel 2, Fel 3 och Fakta i den ordningen. De tre första kolumnerna behöver vara ifyllda. Kontrollera förhandsgranskningen och tryck <b>Skapa quiz</b> för att öppna quizet i redigeraren.</p>
+
   <h2>Snabbare: flera låtar på en gång</h2>
   <ul>
     <li>Döp filerna till <b>Artist - Låttitel</b> (t.ex. <code>Roxette - The Look.mp4</code>). Spårnummer och ”(Official Video)” rensas bort automatiskt.</li>
@@ -47,12 +53,23 @@
   <h2>Låt AI hjälpa till</h2>
   <ol>
     <li>Tryck <b>✨ Skapa med AI</b> i biblioteket och beskriv tema, antal rundor och svårighetsgrad.</li>
-    <li>Tryck <b>Kopiera instruktionen</b>, öppna Claude eller ChatGPT och klistra in den i en ny chatt.</li>
+    <li>Tryck <b>Kopiera instruktionen</b> och klistra in den i en ny chatt i Claude, ChatGPT eller Microsoft Copilot.</li>
     <li>Kopiera hela svaret, klistra in det i Musikquiz och tryck <b>Skapa quizet</b>.</li>
     <li>I låt- och bildrundor står svaren redan. Dra in filerna, så kopplas de till rätt fråga via filnamnet.</li>
   </ol>
-  <p>Frågor från AI märks med <span class="badge-ai">AI</span>. Kontrollera att fakta och svar stämmer och tryck <b>Ser bra ut ✓</b>. AI kan ha fel. I redigeraren kan AI också föreslå fel alternativ för en hel runda (<b>✨ Fel alternativ med AI</b>). När du använder Claude eller ChatGPT kopierar och klistrar du själv.</p>
+  <p>Frågor från AI märks med <span class="badge-ai">AI</span>. Kontrollera att fakta och svar stämmer och tryck <b>Ser bra ut ✓</b>. AI kan ha fel. I redigeraren kan AI också föreslå fel alternativ för en hel runda (<b>✨ Fel alternativ med AI</b>).</p>
   <p>I webbversionen kan du välja <b>Föreslå med stadens AI</b> om funktionen är aktiverad. Skriv först rätt svar på frågorna. Stadens AI fyller i tomma fel alternativ för upp till 40 frågor åt gången. Frågorna lämnar inte staden. I låt- och omslagsrundor väljer AI:n bara bland låtar, artister och album som redan finns i ditt bibliotek, så att inga påhittade titlar dyker upp. Ju fler quiz du har, desto fler alternativ finns att välja bland. Räcker de inte till får du skriva de alternativen själv. Gå igenom förslagen innan du använder quizet.</p>
+
+  <h2>Så får du ett riktigt bra quiz</h2>
+  <ul>
+    <li>Välj ett tema som ger plats åt flera sorters frågor, till exempel en musikera, en genre eller musiken från film och tv.</li>
+    <li>Utgå från vilka som spelar. Börja varje runda med frågor som många kan svara på och öka svårigheten efter hand.</li>
+    <li>Be AI:n kontrollera varje faktum och byta ut frågor där den är osäker.</li>
+    <li>Gå igenom frågorna, svaren och faktatexterna. Läs gärna frågorna högt och kontrollera att bara ett alternativ kan vara rätt.</li>
+  </ul>
+  <button class="btn sm" id="copyQuizPrompt">Kopiera en färdig instruktion</button>
+  <p id="promptStatus" class="hint" role="status"></p>
+  <textarea class="t hidden" id="quizPromptText" rows="8" aria-label="Färdig quizinstruktion" readonly></textarea>
 
   <h2>2. Kör quizet</h2>
   <p>På välkomstsidan väljer du var lagen ser quizet. Med <b>På den här skärmen</b> visas bild, musik och facit på quizmasterns skärm. I skrivbordsappen lämnar ingen media datorn i det läget. Med <b>På sina mobiler</b> får bara anslutna lag frågans media när den har visats och facitets media först när svaret har avslöjats. Under frågorna kan lagen spela upp tidigare låtar i rundan igen. Du kan byta visningsläge under quizet med knappen <b>Mobiler</b>.</p>
@@ -91,6 +108,25 @@
     <li>Använd Chrome eller Edge på datorn med storskärmen. Mobilerna fungerar med alla vanliga webbläsare.</li>
   </ul>
 </div>
-<script>setInterval(() => fetch("/api/admin/ping").catch(() => {}), 60000);</script>
+<script src="/static/ai.js"></script>
+<script>
+document.querySelector("#copyQuizPrompt").onclick = async () => {
+  const prompt = AI.quizPrompt({ theme: "Svensk och internationell pop från 1980-talet till i dag",
+    rounds: 3, perRound: 8, types: ["trivia"], level: "medel" });
+  const status = document.querySelector("#promptStatus"), box = document.querySelector("#quizPromptText");
+  try {
+    await navigator.clipboard.writeText(prompt);
+    box.classList.add("hidden");
+    status.textContent = "Instruktionen är kopierad.";
+  } catch (e) {
+    box.value = prompt;
+    box.classList.remove("hidden");
+    box.focus();
+    box.select();
+    status.textContent = "Instruktionen är markerad. Kopiera den med Ctrl+C eller ⌘C.";
+  }
+};
+setInterval(() => fetch("/api/admin/ping").catch(() => {}), 60000);
+</script>
 </body>
 </html>

@@ -7,10 +7,10 @@
   function quizPrompt(o) {
     const types = o.types.length ? o.types : ["trivia"];
     const plan = Array.from({ length: o.rounds }, (_, i) => types[i % types.length]);
-    return `Du är en erfaren quizmakare. Skapa ett musikquiz på svenska.
+    return `Skapa ett musikquiz på svenska för vuxna kollegor i Sverige. Välj frågor som ger olika personer i laget en chans att bidra.
 
 TEMA: ${o.theme}
-PUBLIK: ${o.audience || "vuxna kollegor på en fest, blandade åldrar"}
+PUBLIK: ${o.audience || "vuxna kollegor i Sverige, blandade åldrar och musikkunskaper"}
 SVÅRIGHETSGRAD: ${o.level}
 RUNDOR: ${o.rounds} st med ${o.perRound} frågor var, i den här ordningen: ${plan.map((t, i) => `runda ${i + 1} = ${TYPE_SV[t]}`).join(", ")}.
 ${o.extra ? `ÖNSKEMÅL: ${o.extra}\n` : ""}
@@ -20,11 +20,14 @@ Rundtyperna:
 - "image" (skivomslag): lagen ser ett skivomslag och ska gissa ARTISTEN. Välj kända album med igenkännbara omslag. Quizmastern lägger själv in bilden.
 
 Krav:
-- Fakta måste vara korrekta. Hitta inte på årtal, placeringar eller citat – välj hellre något du är säker på.
-- Varje fråga har exakt 3 felaktiga alternativ som är trovärdiga: samma genre, era och typ som rätt svar (artister mot artister, årtal mot årtal), aldrig skämtsvar, aldrig ett alternativ som också kan vara rätt.
-- Variera frågorna och undvik att samma artist förekommer flera gånger.
-- Rundorna ska ha korta, roliga namn.
-- "fact" är en kort, sann kuriositet (en–två meningar) som visas i facit.
+- Variera textfrågorna. Fråga till exempel ”Vem?”, ”Vilket år?”, ”Vilket land?”, ”Vilken av dessa är INTE …?” och ”Hur många?”. Använd både siffror och oväntad kuriosa.
+- Börja med den lättaste frågan i varje runda och höj svårigheten gradvis inom den valda nivån.
+- Blanda svensk och internationell musik när temat tillåter det. Sprid frågorna över flera artister.
+- Ge rundorna korta, lekfulla namn som passar innehållet.
+- Skriv exakt tre trovärdiga men säkert felaktiga alternativ per fråga. Använd samma slags svar, till exempel årtal nära det rätta eller artister från samma era. Bara ett alternativ får vara rätt.
+- Skriv en kort, överraskande och sann detalj i "fact" som ger något extra i facit. En eller två meningar räcker.
+- Citera aldrig låttexter. Undvik kränkande innehåll och frågor om privatliv.
+- Kontrollera varje faktum, byt hellre fråga än att gissa. Kontrollera också att facit är entydigt.
 
 Svara ENDAST med JSON i exakt det här formatet, i ett kodblock:
 \`\`\`json
@@ -130,7 +133,7 @@ Svara ENDAST med JSON i ett kodblock, i samma ordning:
           <a class="btn ghost sm" href="https://claude.ai/new" target="_blank" rel="noopener">Öppna Claude</a>
           <a class="btn ghost sm" href="https://chatgpt.com/" target="_blank" rel="noopener">Öppna ChatGPT</a></div>
           <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Visa instruktionen</summary><textarea class="t ai-prompt" rows="8" readonly></textarea></details></li>
-        <li><b>Klistra in den</b> i en ny chatt hos Claude eller ChatGPT och vänta på svaret.</li>
+        <li><b>Klistra in den</b> i en ny chatt och vänta på svaret.</li>
         <li><b>Kopiera hela svaret</b> och klistra in det här:
           <textarea class="t ai-answer" rows="6" placeholder="Klistra in AI:ns svar här"></textarea>
           <p class="err ai-err"></p></li>

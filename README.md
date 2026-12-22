@@ -37,6 +37,7 @@ Skrivbordsappen är reserven för den som vill köra quizet på sin egen dator. 
 
 - **Exportera** ger en `.musikquiz.zip` som går att **importera** i webbversionen eller i appen.
 - **Massuppladdning:** dra in alla låtar eller omslag i en runda på en gång. Filnamn som `Artist - Titel.mp4` blir frågor med svaret ifyllt.
+- **Färdiga quiz och egna frågor:** 20 faktagranskade quiz läggs till med ett klick (*📚 Färdiga quiz*). Egna frågor kan skrivas som text eller i Excel och klistras in (*📝 Egna frågor*).
 - **AI-hjälp utan konto:** *Skapa med AI* ger en instruktion att klistra in i Claude eller ChatGPT. Svaret klistras tillbaka och blir ett färdigt quiz med frågor, svarsalternativ och fakta. AI-frågor märks tills någon har kontrollerat dem. Skrivbordsappen skickar ingenting till någon AI-tjänst själv. I webbversionen kan driften slå på *Föreslå med stadens AI*: fel svarsalternativ hämtas då från stadens egen språkmodell (FormA(I), vLLM i Sverige), och servern underkänner förslag som innehåller rätt svar. I låt- och omslagsrundor väljer modellen bara bland svar som redan finns i biblioteket, så att den inte hittar på titlar. Hela quiz skapas fortfarande med Claude eller ChatGPT, eftersom den lokala modellen hittar på för mycket fakta.
 
 Mer finns på hjälpsidan (`/hjalp`).

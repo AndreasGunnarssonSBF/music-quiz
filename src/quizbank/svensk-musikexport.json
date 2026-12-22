@@ -1,0 +1,275 @@
+{
+  "title": "Svensk pop som erövrade världen",
+  "description": "Roxette, Europe, Ace of Base, Robyn, Avicii och hitmakarna bakom kulisserna – hur mycket kan du om Sveriges musikexport?",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Från Blue Swede till Roxette",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilka två bildade Roxette?",
+          "options": [
+            "Per Gessle och Marie Fredriksson",
+            "Joey Tempest och Marie Fredriksson",
+            "Per Gessle och Lisa Nilsson",
+            "Ulf Ekberg och Jenny Berggren"
+          ],
+          "fact": "Duon kom från Halmstad, och Gessle hade redan haft stora framgångar med Gyllene Tider."
+        },
+        {
+          "q": "Vilken svensk artist slog igenom internationellt med \"Buffalo Stance\" 1988?",
+          "options": [
+            "Neneh Cherry",
+            "Titiyo",
+            "Robyn",
+            "Lena Philipsson"
+          ],
+          "fact": "Neneh Cherry växte upp i Sverige, och jazztrumpetaren Don Cherry var hennes styvfar."
+        },
+        {
+          "q": "Vilken Roxette-låt hördes i filmen Pretty Woman från 1990?",
+          "options": [
+            "It Must Have Been Love",
+            "The Look",
+            "Joyride",
+            "Listen to Your Heart"
+          ],
+          "fact": "Den blev etta i USA, precis som \"The Look\" och \"Listen to Your Heart\" från albumet Look Sharp!"
+        },
+        {
+          "q": "Hur många listettor fick Roxette på amerikanska Billboard Hot 100?",
+          "options": [
+            "Fyra",
+            "En",
+            "Två",
+            "Sex"
+          ],
+          "fact": "Den fjärde ettan var \"Joyride\" från 1991."
+        },
+        {
+          "q": "Från vilken ort kommer hårdrocksbandet Europe?",
+          "options": [
+            "Upplands Väsby",
+            "Halmstad",
+            "Fagersta",
+            "Borlänge"
+          ],
+          "fact": "Bandet hette Force fram till 1982."
+        },
+        {
+          "q": "Vilken svensk grupp toppade Billboardlistan i USA 1974 med \"Hooked on a Feeling\"?",
+          "options": [
+            "Blue Swede",
+            "ABBA",
+            "Hep Stars",
+            "The Spotnicks"
+          ],
+          "fact": "Låten var en cover. Originalet spelades in av amerikanen B. J. Thomas 1968."
+        }
+      ]
+    },
+    {
+      "title": "Nittiotalets världshits",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Från vilken stad kommer Ace of Base?",
+          "options": [
+            "Göteborg",
+            "Malmö",
+            "Stockholm",
+            "Uppsala"
+          ],
+          "fact": "Gruppen bestod av syskonen Jonas, Jenny och Linn Berggren samt Ulf Ekberg."
+        },
+        {
+          "q": "I vilken film med Leonardo DiCaprio hördes The Cardigans \"Lovefool\"?",
+          "options": [
+            "Romeo + Juliet",
+            "Titanic",
+            "The Beach",
+            "Catch Me If You Can"
+          ],
+          "fact": "Filmen regisserades av Baz Luhrmann. The Cardigans kommer från Jönköping."
+        },
+        {
+          "q": "Vilken artist kom till Sverige för att studera till tandläkare och slog sedan igenom med \"It's My Life\" 1992?",
+          "options": [
+            "Dr. Alban",
+            "E-Type",
+            "Leila K",
+            "Basshunter"
+          ],
+          "fact": "Han föddes i Nigeria, studerade i Lund och började som dj för att finansiera studierna."
+        },
+        {
+          "q": "Vilken svensk grupp gjorde världshit av \"Cotton Eye Joe\" 1994?",
+          "options": [
+            "Rednex",
+            "Army of Lovers",
+            "E-Type",
+            "Vengaboys"
+          ],
+          "fact": "Låten är en gammal amerikansk folkvisa som Rednex gav en eurodance-tappning."
+        },
+        {
+          "q": "Robyn fick två topp 10-hits i USA från debutalbumet Robyn Is Here. Den ena var \"Show Me Love\" – vilken var den andra?",
+          "options": [
+            "Do You Know (What It Takes)",
+            "Dancing on My Own",
+            "With Every Heartbeat",
+            "Call Your Girlfriend"
+          ],
+          "fact": "Debutalbumet Robyn Is Here kom 1995."
+        },
+        {
+          "q": "Vilken låt rankade Billboard som den största hiten i USA under hela 1994?",
+          "options": [
+            "The Sign",
+            "All That She Wants",
+            "Lovefool",
+            "Show Me Love"
+          ],
+          "fact": "Ace of Base-låten låg etta på Billboard Hot 100 i sex veckor, dock inte i följd."
+        }
+      ]
+    },
+    {
+      "title": "Hitfabriken",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken artists debutsingel \"...Baby One More Time\" skrev Max Martin?",
+          "options": [
+            "Britney Spears",
+            "Christina Aguilera",
+            "Jessica Simpson",
+            "Mandy Moore"
+          ],
+          "fact": "Låten kom 1998, och Max Martin var även med och producerade den."
+        },
+        {
+          "q": "Vad heter Max Martin egentligen?",
+          "options": [
+            "Karl Martin Sandberg",
+            "Martin Karl Svensson",
+            "Max Martin Lundin",
+            "Karl Max Andersson"
+          ],
+          "fact": "Han föddes 1971 och växte upp i Stenhamra på Ekerö utanför Stockholm."
+        },
+        {
+          "q": "Vilken producent var med och grundade Cheiron Studios i Stockholm, där Max Martin lärde sig hantverket?",
+          "options": [
+            "Denniz Pop",
+            "Stig Anderson",
+            "Michael B. Tretow",
+            "Benny Andersson"
+          ],
+          "fact": "Studion låg på Kungsholmen och lades ner år 2000. Efter Denniz Pops död 1998 tog Max Martin över ledningen."
+        },
+        {
+          "q": "Vilket pojkband fick en världshit med \"I Want It That Way\", skriven av Max Martin och Andreas Carlsson?",
+          "options": [
+            "Backstreet Boys",
+            "NSYNC",
+            "Westlife",
+            "Boyzone"
+          ],
+          "fact": "Låten producerades av Kristian Lundin och Max Martin."
+        },
+        {
+          "q": "Vilken svensk producentduo var med och skrev och producerade Britney Spears \"Toxic\"?",
+          "options": [
+            "Bloodshy & Avant",
+            "Stargate",
+            "The Neptunes",
+            "The Matrix"
+          ],
+          "fact": "Duon från Göteborg består av Christian Karlsson och Pontus Winnberg. Toxic gav Britney Spears hennes enda Grammy, för bästa danslåt."
+        },
+        {
+          "q": "Vilken svensk producent var med och skrev och producerade Maroon 5:s \"Moves like Jagger\" (2011)?",
+          "options": [
+            "Shellback",
+            "Denniz Pop",
+            "RedOne",
+            "Andreas Carlsson"
+          ],
+          "fact": "Låten skrevs av Adam Levine, Benny Blanco, Ammar Malik och Shellback. Christina Aguilera sjunger med, och låten blev etta på Billboard Hot 100."
+        }
+      ]
+    },
+    {
+      "title": "Streamingeran",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken svensk duo består av systrarna Klara och Johanna Söderberg?",
+          "options": [
+            "First Aid Kit",
+            "Icona Pop",
+            "Smith & Thell",
+            "Say Lou Lou"
+          ],
+          "fact": "Systrarna från Enskede i Stockholm blev kända utomlands 2008, när de lade ut en cover av Fleet Foxes \"Tiger Mountain Peasant Song\" på Youtube."
+        },
+        {
+          "q": "Vad heter arenan som fram till 2021 hette Ericsson Globe?",
+          "options": [
+            "Avicii Arena",
+            "Strawberry Arena",
+            "Tele2 Arena",
+            "Hovet"
+          ],
+          "fact": "Avicii hette egentligen Tim Bergling och föddes 1989 i Stockholm."
+        },
+        {
+          "q": "Vilken svensk artist slog igenom internationellt med \"Habits (Stay High)\"?",
+          "options": [
+            "Tove Lo",
+            "Zara Larsson",
+            "Lykke Li",
+            "Icona Pop"
+          ],
+          "fact": "Låten släpptes första gången 2013 och kom senare med på debutalbumet Queen of the Clouds."
+        },
+        {
+          "q": "Vilken brittisk artist gästar Icona Pops hit \"I Love It\" från 2012?",
+          "options": [
+            "Charli XCX",
+            "Dua Lipa",
+            "Rita Ora",
+            "Jessie J"
+          ],
+          "fact": "Icona Pop är duon Caroline Hjelt och Aino Jawo."
+        },
+        {
+          "q": "Vilken svensk låt placerade Rolling Stone 2021 som nummer 20 på listan över tidernas 500 bästa låtar?",
+          "options": [
+            "Dancing on My Own",
+            "Dancing Queen",
+            "The Final Countdown",
+            "Wake Me Up"
+          ],
+          "fact": "Robyn släppte låten 2010 på albumet Body Talk Pt. 1."
+        },
+        {
+          "q": "Från vilken ort i Västmanland kommer garagerockbandet The Hives?",
+          "options": [
+            "Fagersta",
+            "Sandviken",
+            "Köping",
+            "Borlänge"
+          ],
+          "fact": "Bandet bildades 1993 och är känt för sina matchande svartvita scenkläder. Det stora genombrottet kom med \"Hate to Say I Told You So\"."
+        }
+      ]
+    }
+  ]
+}

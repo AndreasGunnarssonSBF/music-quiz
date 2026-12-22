@@ -14,6 +14,7 @@ import zipfile
 from collections import deque
 from contextlib import closing, contextmanager, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
 
 import hosted  # noqa: E402
+import library  # noqa: E402
 from aihelp import check_wrong, library_pool, wrong_options  # noqa: E402
 from hosted import Hub, HubFull, main, serve  # noqa: E402
 from library import Library, write_json  # noqa: E402
@@ -338,6 +340,169 @@ def quiz_quota_tests(root):
             check(f"quiz/{action} nekas med 507 när servern är full",
                   s == 507 and data["error"] == hosted.SERVER_STORAGE_FULL)
             check(f"nekad quiz/{action} ändrar inget", set(a.lib.list_ids()) == ids and a.lib.load(qid) == original)
+
+
+def bank_tests(root):
+    folder = Path(root) / "bank"
+    folder.mkdir(parents=True)
+    question = {"q": "Hur många tangenter har ett piano?", "options": ["88", "76", "92", "64"],
+                "fact": "Ett vanligt piano har 52 vita tangenter."}
+    quiz = {"title": "Från flygel till piano", "description": "En runda om pianot.", "level": "Lätt",
+            "rounds": [{"title": "Pianot", "type": "trivia", "instruction": "Svara på frågan",
+                        "questions": [question]}]}
+    write_json(str(folder / "a.json"), {**quiz, "title": "Svenska toner"})
+    write_json(str(folder / "b.json"), quiz)
+    write_json(str(folder / "fel id.json"), quiz)
+    write_json(str(folder / "fel-form.json"), {**quiz, "rounds": [{**quiz["rounds"][0], "questions": [42]}]})
+    (folder / "trasig.json").write_text("{", encoding="utf-8")
+    (folder / "katalog.json").mkdir()
+
+    with patch.object(sys, "_MEIPASS", root, create=True):
+        check("quizbanken ligger bredvid static i den paketerade appen",
+              library.bank_dir() == os.path.join(root, "quizbank"))
+    check("en saknad quizbank ger en tom lista", library.bank_list(folder / "saknas") == [])
+    check("quizbanken sorterar på titel och hoppar över trasiga filer",
+          library.bank_list(folder) == [
+              {"id": qid, "title": title, "description": quiz["description"], "level": quiz["level"],
+               "rounds": 1, "questions": 1} for qid, title in (("b", quiz["title"]), ("a", "Svenska toner"))])
+    check("bank_quiz rensar bort bankens metadata",
+          library.bank_quiz(folder, "b") == library.clean_quiz(quiz))
+    check("bank_quiz ger None för saknade och ogiltiga quiz",
+          all(library.bank_quiz(folder, qid) is None for qid in ("saknas", "fel id", "fel-form", "trasig", "../b")))
+
+    list_path, add_path = "/api/admin/bank", "/api/admin/bank/add"
+    body = {"id": "b"}
+
+    def additions(port, lib, headers, label):
+        ids = set(lib.list_ids())
+        status, data, response = call(port, "GET", list_path, headers=headers)
+        check(f"{label} listar quizbanken utan frågor eller cache", status == 200 and
+              [q["id"] for q in data["quizzes"]] == ["b", "a"] and response.get("Cache-Control") == "no-store")
+        status, _, _ = call(port, "POST", add_path, body, headers)
+        check(f"{label} kräver CSRF-huvudet för bank/add", status == 403 and set(lib.list_ids()) == ids)
+        changes = {**headers, "X-Musikquiz": "1"}
+        status, data, _ = call(port, "POST", add_path, {"id": "saknas"}, changes)
+        check(f"{label} ger 404 för okänt bankquiz", status == 404 and data == {"error": "Quizet finns inte."})
+        status, data, _ = call(port, "POST", add_path, body, changes)
+        qid = data.get("id")
+        saved = lib.load(qid) if qid in lib.list_ids() else {}
+        check(f"{label} lägger till bankquizet med titel, frågor och standardregler",
+              status == 200 and qid not in ids and saved.get("title") == quiz["title"] and
+              saved.get("rounds") == quiz["rounds"] and saved.get("rules") == library.new_quiz(quiz["title"])["rules"])
+        return qid
+
+    with patch.object(library, "bank_dir", return_value=folder):
+        app = App(lib=Library(os.path.join(root, "local")))
+        admin = app.start((0,))
+        try:
+            additions(admin, app.lib, {}, "Skrivbordsappen")
+        finally:
+            app.shutdown()
+
+        hub = Hub(os.path.join(root, "web"), QUIZ_URL, PLAY_URL)
+        app = hub.app_for_email(A)
+        auth = {"X-Forwarded-Email": A}
+        changes = {**auth, "X-Musikquiz": "1"}
+        with ports(hub) as (play, qm):
+            check("quizbanken kräver inloggning i webbläget", call(qm, "GET", list_path)[0] == 401)
+            check("spelporten saknar quizbankens vägar",
+                  call(play, "GET", list_path, headers=auth)[0] == 404 and
+                  call(play, "POST", add_path, body, changes)[0] == 404)
+            before = hub.usage(app)
+            qid = additions(qm, app.lib, auth, "Webbläget")
+            size = os.path.getsize(os.path.join(app.lib.path(qid), "quiz.json")) if qid else 0
+            check("bank/add uppdaterar bibliotekets lagringsanvändning", size > 0 and hub.usage(app) == before + size)
+            status, _, _ = call(qm, "POST", "/api/admin/start", {"id": qid}, changes)
+            check("ett bankquiz går att starta och rummet saknar quizbankens vägar",
+                  status == 200 and app.code and
+                  call(play, "GET", f"/r/{app.code}{list_path}", headers=auth)[0] == 404 and
+                  call(play, "POST", f"/r/{app.code}{add_path}", body, changes)[0] == 404)
+            ids = set(app.lib.list_ids())
+            hub.quota_bytes = hub.usage(app) + size - 1
+            status, data, _ = call(qm, "POST", add_path, body, changes)
+            check("bank/add räknar quizets storlek mot bibliotekets kvot",
+                  status == 413 and data["error"].startswith("Biblioteket är fullt"))
+            hub.quota_bytes += 1
+            hub.total_bytes = hub.total_usage() + size - 1
+            status, data, _ = call(qm, "POST", add_path, body, changes)
+            check("bank/add räknar quizets storlek mot serverns kvot",
+                  status == 507 and data["error"] == hosted.SERVER_STORAGE_FULL)
+            check("nekade tillägg lämnar biblioteket oförändrat", set(app.lib.list_ids()) == ids)
+            hub.total_bytes += 1
+            status, data, _ = call(qm, "POST", add_path, body, changes)
+            check("bank/add skapar en ny kopia när quizet precis ryms",
+                  status == 200 and data.get("id") not in ids and data.get("id") in app.lib.list_ids())
+
+
+def bank_file_errors(path, media_dir):
+    errors = [] if path.suffix == ".json" and library.valid_id(path.stem) else ["ogiltigt filnamn"]
+    try:
+        quiz = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, RecursionError) as e:
+        return errors + [f"kan inte läsa JSON: {e}"]
+
+    def fields(obj, required, where):
+        if not isinstance(obj, dict):
+            errors.append(f"{where} ska vara ett objekt")
+            return False
+        missing, extra = required - obj.keys(), obj.keys() - required
+        if missing:
+            errors.append(f"{where} saknar fält: {', '.join(sorted(missing))}")
+        if extra:
+            errors.append(f"{where} har okända fält: {', '.join(sorted(extra))}")
+        return True
+
+    def filled(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    if not fields(quiz, {"title", "description", "level", "rounds"}, "quiz"):
+        return errors
+    for key in ("title", "description"):
+        if not filled(quiz.get(key)):
+            errors.append(f"{key} ska vara text och får inte vara tomt")
+    if quiz.get("level") not in ("Lätt", "Medel", "Svår"):
+        errors.append("level ska vara Lätt, Medel eller Svår")
+    rounds = quiz.get("rounds")
+    if not isinstance(rounds, list) or len(rounds) != 4:
+        errors.append("quizet ska ha fyra rundor")
+    for ri, rnd in enumerate(rounds if isinstance(rounds, list) else [], 1):
+        where = f"runda {ri}"
+        if not fields(rnd, {"title", "type", "instruction", "questions"}, where):
+            continue
+        if not filled(rnd.get("title")) or not filled(rnd.get("instruction")):
+            errors.append(f"{where} ska ha namn och instruktion som text")
+        if rnd.get("type") != "trivia":
+            errors.append(f"{where} ska ha typen trivia")
+        questions = rnd.get("questions")
+        if not isinstance(questions, list) or len(questions) != 6:
+            errors.append(f"{where} ska ha sex frågor")
+        for qi, q in enumerate(questions if isinstance(questions, list) else [], 1):
+            label = f"{where}, fråga {qi}"
+            if not fields(q, {"q", "options", "fact"}, label):
+                continue
+            if not filled(q.get("q")) or len(q["q"]) > 200:
+                errors.append(f"{label} ska ha frågetext på 1–200 tecken")
+            if not isinstance(q.get("fact"), str) or len(q["fact"]) > 250:
+                errors.append(f"{label} ska ha fakta som text med högst 250 tecken")
+            options = q.get("options")
+            if (not isinstance(options, list) or len(options) != 4
+                    or not all(filled(o) and len(o) <= 60 for o in options)
+                    or len({o.strip().lower() for o in options}) != 4):
+                errors.append(f"{label} ska ha fyra olika, ifyllda alternativ på högst 60 tecken")
+    if not errors:
+        errors.extend(library.check(library.clean_quiz(quiz), media_dir))
+    return errors
+
+
+def bank_file_tests(media_dir):
+    folder = Path(ROOT) / "src" / "quizbank"
+    files = sorted(path for path in folder.iterdir() if path.is_file()) if folder.is_dir() else []
+    os.mkdir(media_dir)
+    if not files:
+        check("quizbanken har inga JSON-filer att kontrollera", True)
+    for path in files:
+        errors = bank_file_errors(path, media_dir)
+        check(f"quizbank/{path.name}" + (f": {'; '.join(errors)}" if errors else ""), not errors)
 
 
 def restore_review_tests(root):
@@ -1371,6 +1536,8 @@ try:
         upload_tests(os.path.join(tmp, "upload"))
         slow_upload_tests(os.path.join(tmp, "slow-upload"))
         quiz_quota_tests(os.path.join(tmp, "quiz-quota"))
+        bank_tests(os.path.join(tmp, "quiz-bank"))
+        bank_file_tests(os.path.join(tmp, "empty-media"))
         restore_review_tests(os.path.join(tmp, "restore-review"))
         code_limit_tests(os.path.join(tmp, "code-limit"))
         interface_tests(os.path.join(tmp, "interface"))

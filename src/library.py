@@ -330,6 +330,73 @@ def valid_id(qid):
     return bool(qid) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", qid) is not None
 
 
+def bank_dir():
+    return os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "quizbank")
+
+
+def _bank_entry(folder, qid):
+    if not isinstance(qid, str) or not valid_id(qid):
+        return None
+    path = os.path.join(folder, qid + ".json")
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            quiz = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        return None
+
+    def fields(obj, *keys):
+        return isinstance(obj, dict) and obj.keys() == set(keys)
+
+    def text(value, *, allow_empty=False):
+        return (isinstance(value, str) and (allow_empty or bool(value.strip()))
+                and not re.search(r"[\ud800-\udfff]", value))
+
+    if (not fields(quiz, "title", "description", "level", "rounds")
+            or not text(quiz["title"]) or not text(quiz["description"])
+            or quiz["level"] not in ("Lätt", "Medel", "Svår")
+            or not isinstance(quiz["rounds"], list) or not quiz["rounds"]):
+        return None
+    for rnd in quiz["rounds"]:
+        if (not fields(rnd, "title", "type", "instruction", "questions")
+                or rnd["type"] != "trivia" or not text(rnd["title"]) or not text(rnd["instruction"])
+                or not isinstance(rnd["questions"], list) or not rnd["questions"]):
+            return None
+        for q in rnd["questions"]:
+            if (not fields(q, "q", "options", "fact") or not text(q["q"])
+                    or not text(q["fact"], allow_empty=True)
+                    or not isinstance(q["options"], list) or len(q["options"]) != MAX_OPTIONS
+                    or not all(text(o) for o in q["options"])
+                    or len({o.strip().lower() for o in q["options"]}) != MAX_OPTIONS):
+                return None
+    return quiz
+
+
+def bank_list(folder):
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+    rows = []
+    for name in names:
+        if not name.endswith(".json"):
+            continue
+        qid = name[:-5]
+        quiz = _bank_entry(folder, qid)
+        if quiz is not None:
+            rounds = quiz["rounds"]
+            rows.append({"id": qid, "title": quiz["title"], "description": quiz["description"],
+                         "level": quiz["level"], "rounds": len(rounds),
+                         "questions": sum(len(r["questions"]) for r in rounds)})
+    return sorted(rows, key=lambda row: (row["title"].casefold(), row["id"]))
+
+
+def bank_quiz(folder, qid):
+    quiz = _bank_entry(folder, qid)
+    return clean_quiz(quiz) if quiz is not None else None
+
+
 def slug(s):
     s = unicodedata.normalize("NFKD", str(s or "").lower())
     s = "".join(c for c in s if not unicodedata.combining(c))

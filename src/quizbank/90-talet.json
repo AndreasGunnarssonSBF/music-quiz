@@ -1,0 +1,275 @@
+{
+  "title": "Musik på 90-talet",
+  "description": "Grunge, britpop, Spice Girls och svensk eurodance – ett lätt quiz för alla som minns 90-talets dansgolv och mixtejper.",
+  "level": "Lätt",
+  "rounds": [
+    {
+      "title": "Svenska 90-talsstjärnor",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken svensk artist slog igenom 1997 med \"Save Tonight\"?",
+          "options": [
+            "Eagle-Eye Cherry",
+            "Dr. Alban",
+            "E-Type",
+            "Jakob Hellman"
+          ],
+          "fact": "Eagle-Eye Cherry är halvbror till Neneh Cherry, som slog igenom med \"Buffalo Stance\" 1988."
+        },
+        {
+          "q": "Med vilken låt vann Carola Eurovision 1991?",
+          "options": [
+            "Fångad av en stormvind",
+            "Främling",
+            "Evighet",
+            "Take Me to Your Heaven"
+          ],
+          "fact": "Sverige och Frankrike fick lika många poäng och lika många tolvor. Regeln för oavgjort användes för första gången, och Sverige vann på fler tiopoängare."
+        },
+        {
+          "q": "Vem vann Eurovision för Sverige 1999 med \"Take Me to Your Heaven\"?",
+          "options": [
+            "Charlotte Nilsson",
+            "Carola",
+            "Jill Johnson",
+            "Nanne Grönvall"
+          ],
+          "fact": "Finalen hölls i Jerusalem. Det var första gången sedan 1970-talet som länderna fick sjunga på valfritt språk, och hon sjöng på engelska."
+        },
+        {
+          "q": "I vilket land föddes Dr. Alban, som slog igenom med \"It's My Life\" 1992?",
+          "options": [
+            "Nigeria",
+            "Ghana",
+            "Kenya",
+            "Senegal"
+          ],
+          "fact": "Han kom till Sverige för att studera till tandläkare i Lund och började som dj för att få ihop till studierna."
+        },
+        {
+          "q": "I vilken stad bildades rockbandet Kent?",
+          "options": [
+            "Eskilstuna",
+            "Västerås",
+            "Örebro",
+            "Norrköping"
+          ],
+          "fact": "Bandet bildades 1990. Isola (1997) fick en engelsk version och en USA-turné, men framgångarna blev mindre än i Skandinavien."
+        },
+        {
+          "q": "Vilken svensk låtskrivare skrev Britney Spears \"...Baby One More Time\" (1998)?",
+          "options": [
+            "Max Martin",
+            "Per Gessle",
+            "Benny Andersson",
+            "Tomas Ledin"
+          ],
+          "fact": "Låten erbjöds först till Backstreet Boys och till R&B-gruppen TLC, men båda tackade nej."
+        }
+      ]
+    },
+    {
+      "title": "Grunge och britpop",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem var sångare i Nirvana?",
+          "options": [
+            "Kurt Cobain",
+            "Eddie Vedder",
+            "Chris Cornell",
+            "Layne Staley"
+          ],
+          "fact": "Albumet Nevermind kom i september 1991 och första singeln var \"Smells Like Teen Spirit\"."
+        },
+        {
+          "q": "Vilka bröder ledde Oasis?",
+          "options": [
+            "Liam och Noel Gallagher",
+            "Barry och Robin Gibb",
+            "Ray och Dave Davies",
+            "Malcolm och Angus Young"
+          ],
+          "fact": "Oasis bildades i Manchester och gjorde sin första spelning där i augusti 1991."
+        },
+        {
+          "q": "I vilken stad bildades Pearl Jam 1990?",
+          "options": [
+            "Seattle",
+            "Portland",
+            "San Francisco",
+            "Chicago"
+          ],
+          "fact": "Bandet hette först Mookie Blaylock efter en basketspelare. Debutalbumet Ten fick namn efter hans tröjnummer."
+        },
+        {
+          "q": "Vilket band vann den berömda singelstriden mot Oasis i augusti 1995?",
+          "options": [
+            "Blur",
+            "Pulp",
+            "Suede",
+            "Radiohead"
+          ],
+          "fact": "Båda singlarna släpptes samma dag. Blurs \"Country House\" sålde mer än \"Roll With It\" och blev bandets första etta."
+        },
+        {
+          "q": "Vilket Radiohead-album från 1997 vann en Grammy för bästa alternativa album?",
+          "options": [
+            "OK Computer",
+            "The Bends",
+            "Kid A",
+            "Pablo Honey"
+          ],
+          "fact": "Albumet var också nominerat till årets album på Grammygalan 1998."
+        },
+        {
+          "q": "Vilket år släppte Metallica sitt självbetitlade \"svarta album\" med \"Enter Sandman\"?",
+          "options": [
+            "1991",
+            "1986",
+            "1994",
+            "1998"
+          ],
+          "fact": "Det blev bandets första album som gick in som etta på Billboards albumlista, med 598 000 sålda exemplar första veckan."
+        }
+      ]
+    },
+    {
+      "title": "Popband och filmhits",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Hur många medlemmar hade Spice Girls?",
+          "options": [
+            "5",
+            "4",
+            "3",
+            "6"
+          ],
+          "fact": "Debutsingeln \"Wannabe\" från 1996 blev etta i 37 länder."
+        },
+        {
+          "q": "Från vilket land kommer Backstreet Boys?",
+          "options": [
+            "USA",
+            "Storbritannien",
+            "Irland",
+            "Kanada"
+          ],
+          "fact": "Gruppen bildades 1993 i Orlando i Florida. Nick Carter hittades via en audition."
+        },
+        {
+          "q": "I vilken film sjöng Whitney Houston \"I Will Always Love You\"?",
+          "options": [
+            "The Bodyguard",
+            "Titanic",
+            "Pretty Woman",
+            "Ghost"
+          ],
+          "fact": "Låten skrevs och spelades in av Dolly Parton redan 1973."
+        },
+        {
+          "q": "Från vilket land kommer Céline Dion?",
+          "options": [
+            "Kanada",
+            "Frankrike",
+            "Belgien",
+            "Schweiz"
+          ],
+          "fact": "Hon vann Eurovision 1988 – men för Schweiz, med låten \"Ne partez pas sans moi\"."
+        },
+        {
+          "q": "Vem av dessa var med i Take That?",
+          "options": [
+            "Robbie Williams",
+            "Ronan Keating",
+            "Shane Filan",
+            "Nick Carter"
+          ],
+          "fact": "Take That bildades i Manchester 1990. Robbie Williams lämnade gruppen 1995 men kom tillbaka 2010."
+        },
+        {
+          "q": "Seals \"Kiss from a Rose\" blev en världshit 1995 när den kom med i en film. Vilken?",
+          "options": [
+            "Batman Forever",
+            "Batman Returns",
+            "Batman & Robin",
+            "The Crow"
+          ],
+          "fact": "Låten släpptes först 1994 och gavs ut på nytt med filmen. Vid Grammygalan 1996 vann den bland annat Årets inspelning och Årets låt."
+        }
+      ]
+    },
+    {
+      "title": "Eurodance-fest",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "I vilket land bildades Aqua, som gjorde \"Barbie Girl\"?",
+          "options": [
+            "Danmark",
+            "Sverige",
+            "Nederländerna",
+            "Tyskland"
+          ],
+          "fact": "Gruppen bildades i Köpenhamn 1995 och hette först Joyspeed. Sångerskan Lene Nystrøm är från Norge."
+        },
+        {
+          "q": "Vem sjöng \"What Is Love\" 1993?",
+          "options": [
+            "Haddaway",
+            "Dr. Alban",
+            "Culture Beat",
+            "2 Unlimited"
+          ],
+          "fact": "Haddaway är född i Trinidad och Tobago. Låten blev etta i 13 länder men stannade på andra plats i Tyskland och Storbritannien."
+        },
+        {
+          "q": "Från vilket land kommer Eiffel 65, som gjorde \"Blue (Da Ba Dee)\"?",
+          "options": [
+            "Italien",
+            "Frankrike",
+            "Spanien",
+            "Belgien"
+          ],
+          "fact": "Gruppen bildades 1997 hos ett skivbolag i Turin."
+        },
+        {
+          "q": "Från vilket land kom Culture Beat, som gjorde \"Mr. Vain\" 1993?",
+          "options": [
+            "Tyskland",
+            "Nederländerna",
+            "Belgien",
+            "Italien"
+          ],
+          "fact": "Låten låg nio veckor i rad som etta i Tyskland och toppade även listan i Storbritannien."
+        },
+        {
+          "q": "Vad har E-Type fått sitt artistnamn från?",
+          "options": [
+            "En sportbil",
+            "En tv-serie",
+            "Ett datorspel",
+            "Ett skivbolag"
+          ],
+          "fact": "Enligt honom själv valde han namnet när en röd Jaguar E-Type körde förbi. Hans pappa är journalisten Bo G. Erikson."
+        },
+        {
+          "q": "Vilken svensk artist fick två topp 10-hits i USA med \"Show Me Love\" och \"Do You Know (What It Takes)\"?",
+          "options": [
+            "Robyn",
+            "Meja",
+            "Emilia",
+            "Jennifer Brown"
+          ],
+          "fact": "Båda låtarna kommer från hennes debutalbum Robyn Is Here från 1995."
+        }
+      ]
+    }
+  ]
+}

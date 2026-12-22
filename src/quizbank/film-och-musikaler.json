@@ -1,0 +1,155 @@
+{
+  "title": "Filmmusik och musikaler",
+  "description": "Oscarslåtar, Broadwayrekord, svenska filmhits och kompositörerna bakom de mest kända filmmelodierna.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Oscarsguld i högtalarna",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Céline Dions ”My Heart Will Go On” är ledmotivet till vilken film?",
+          "options": ["Titanic", "Armageddon", "Pearl Harbor", "Livvakten"],
+          "fact": "Låten skrevs av James Horner och Will Jennings och vann Oscar för bästa originalsång 1998. Samma kväll vann Horner även för filmmusiken."
+        },
+        {
+          "q": "Från vilken Disneyfilm kommer låten ”Let It Go”?",
+          "options": ["Frost", "Vaiana", "Trassel", "Encanto"],
+          "fact": "Låten skrevs av paret Kristen Anderson-Lopez och Robert Lopez. På svenska heter den ”Slå dig fri” och sjungs av Annika Herlitz."
+        },
+        {
+          "q": "Vem sjöng Bondlåten ”Skyfall”?",
+          "options": ["Adele", "Sam Smith", "Amy Winehouse", "Duffy"],
+          "fact": "”Skyfall” blev 2013 den första Bondlåten någonsin att vinna en Oscar. Adele skrev den tillsammans med Paul Epworth."
+        },
+        {
+          "q": "Duetten ”Shallow” med Lady Gaga och Bradley Cooper kommer från vilken film?",
+          "options": ["A Star Is Born", "La La Land", "The Greatest Showman", "Bohemian Rhapsody"],
+          "fact": "”Shallow” vann Oscar för bästa originalsång 2019, och även en Golden Globe och en BAFTA. Lady Gaga skrev den med bland andra Mark Ronson."
+        },
+        {
+          "q": "Vilket band sjöng ”Take My Breath Away” i filmen Top Gun (1986)?",
+          "options": ["Berlin", "Heart", "Survivor", "Toto"],
+          "fact": "Låten skrevs av Giorgio Moroder och Tom Whitlock och vann Oscar för bästa originalsång. Den slog bland annat Peter Ceteras ”Glory of Love”."
+        },
+        {
+          "q": "Vilka sjöng Oscarsvinnaren ”(I've Had) The Time of My Life” i Dirty Dancing?",
+          "options": ["Bill Medley och Jennifer Warnes", "Lionel Richie och Diana Ross", "Kenny Rogers och Dolly Parton", "Peabo Bryson och Roberta Flack"],
+          "fact": "Bill Medley var tidigare ena halvan av The Righteous Brothers. Låten nådde förstaplatsen på Billboardlistan i november 1987."
+        }
+      ]
+    },
+    {
+      "title": "Ridå upp!",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken av dessa musikaler är INTE skriven av Andrew Lloyd Webber?",
+          "options": ["Les Misérables", "Cats", "Evita", "The Phantom of the Opera"],
+          "fact": "Les Misérables skrevs av fransmännen Claude-Michel Schönberg och Alain Boublil. Den hade premiär i Paris 1980, fem år före den engelska versionen i London."
+        },
+        {
+          "q": "I vilken musikal slåss gängen Jets och Sharks om Upper West Side på Manhattan?",
+          "options": ["West Side Story", "Grease", "Hair", "Fame"],
+          "fact": "Musiken skrev Leonard Bernstein och sångtexterna Stephen Sondheim. Berättelsen bygger på Romeo och Julia, och premiären på Broadway var 1957."
+        },
+        {
+          "q": "Vem skapade Broadwaymusikalen Hamilton?",
+          "options": ["Lin-Manuel Miranda", "Stephen Sondheim", "Andrew Lloyd Webber", "Jason Robert Brown"],
+          "fact": "Idén kom när han läste Ron Chernows biografi över Alexander Hamilton på semester. Musikalen hade Broadwaypremiär i augusti 2015."
+        },
+        {
+          "q": "Musikalen Kristina från Duvemåla bygger på romaner av vilken författare?",
+          "options": ["Vilhelm Moberg", "Selma Lagerlöf", "Ivar Lo-Johansson", "Per Anders Fogelström"],
+          "fact": "Benny Anderssons och Björn Ulvaeus musikal hade premiär på Malmö Musikteater den 7 oktober 1995, med Helen Sjöholm som Kristina."
+        },
+        {
+          "q": "På vilken grekisk ö spelades filmen Mamma Mia! (2008) till största delen in?",
+          "options": ["Skopelos", "Santorini", "Kreta", "Rhodos"],
+          "fact": "Bröllopet spelades in vid kapellet Agios Ioannis högt uppe på en klippa vid havet. Hotellets interiörer byggdes i Pinewood Studios i England."
+        },
+        {
+          "q": "Vilken föreställning hade 2023 spelats flest gånger i Broadways historia?",
+          "options": ["The Phantom of the Opera", "Chicago", "The Lion King", "Cats"],
+          "fact": "Fantomen på Operan lade ner i april 2023 efter 13 981 föreställningar. Tvåa var nyuppsättningen av Chicago från 1996."
+        }
+      ]
+    },
+    {
+      "title": "Svensk filmmagi",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Från vilken film kommer ”Gabriellas sång”?",
+          "options": ["Så som i himmelen", "Jalla! Jalla!", "Fucking Åmål", "Tillsammans"],
+          "fact": "Låten skrevs av Stefan Nilsson och Py Bäckman och sjungs av Helen Sjöholm. Filmen Oscarsnominerades som bästa utländska film."
+        },
+        {
+          "q": "Vem komponerade ”Här kommer Pippi Långstrump” till TV-serien från 1969?",
+          "options": ["Jan Johansson", "Benny Andersson", "Lasse Berghagen", "Lasse Dahlquist"],
+          "fact": "Texten skrev Astrid Lindgren själv. I Tyskland blev melodin känd som ”Hey, Pippi Langstrumpf”."
+        },
+        {
+          "q": "Musikalfilmen En del av mitt hjärta (2019) bygger på låtar av vilken artist?",
+          "options": ["Tomas Ledin", "Per Gessle", "Ted Gärdestad", "Lasse Holm"],
+          "fact": "Filmen hade premiär på juldagen 2019. Malin Åkerman spelar huvudpersonen Isabella."
+        },
+        {
+          "q": "Fucking Åmål fick den engelska titeln ”Show Me Love” efter en låt av vilken svensk artist?",
+          "options": ["Robyn", "The Cardigans", "Lena Philipsson", "Eagle-Eye Cherry"],
+          "fact": "Den amerikanska distributören ville ha en ny titel. Lukas Moodysson valde låten som spelas i filmens slut."
+        },
+        {
+          "q": "Max Martin Oscarsnominerades för ”Can't Stop the Feeling!”. Från vilken film kommer låten?",
+          "options": ["Trolls", "Sing", "Vaiana", "Zootropolis"],
+          "fact": "Han skrev låten med Justin Timberlake och svenske Shellback. Den vann en Grammy för bästa låt skriven för film eller tv."
+        },
+        {
+          "q": "Vilken svensk kompositör har vunnit Oscar för musiken till Black Panther, Oppenheimer och Sinners?",
+          "options": ["Ludwig Göransson", "Johan Söderqvist", "Max Martin", "Benny Andersson"],
+          "fact": "Han föddes 1984 i Linköping. Sinners var hans femte film med regissören Ryan Coogler, som också gjorde Black Panther."
+        }
+      ]
+    },
+    {
+      "title": "Mästarna bakom noterna",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem komponerade musiken till den första Star Wars-filmen?",
+          "options": ["John Williams", "Hans Zimmer", "Howard Shore", "James Horner"],
+          "fact": "Han gjorde också musiken till Hajen, E.T. och de tre första Harry Potter-filmerna."
+        },
+        {
+          "q": "Vem spelade Freddie Mercury och vann Oscar för Bohemian Rhapsody?",
+          "options": ["Rami Malek", "Taron Egerton", "Austin Butler", "Joaquin Phoenix"],
+          "fact": "Han vann Oscar för bästa manliga huvudroll 2019. Filmen vann ytterligare tre Oscar, bland annat för klippning."
+        },
+        {
+          "q": "Vem sjöng ledmotivet till Bondfilmen No Time to Die?",
+          "options": ["Billie Eilish", "Sam Smith", "Dua Lipa", "Adele"],
+          "fact": "Hon var 17 när hon spelade in den och är den yngsta som spelat in en Bondlåt. Med Oscarn blev hon den första född på 2000-talet att vinna en Oscar."
+        },
+        {
+          "q": "För vilken film fick Hans Zimmer sin första Oscar?",
+          "options": ["Lejonkungen", "Gladiator", "Inception", "Interstellar"],
+          "fact": "Han fick vänta 27 år på sin andra Oscar, för Dune 2022. Lejonkungen gav honom också en Golden Globe och två Grammys."
+        },
+        {
+          "q": "Vilken regissör gjorde dollartrilogin med musik av Ennio Morricone?",
+          "options": ["Sergio Leone", "Federico Fellini", "Bernardo Bertolucci", "Dario Argento"],
+          "fact": "Trots hundratals filmer vann Morricone sin första tävlings-Oscar först 2016, vid 87 års ålder, för Quentin Tarantinos The Hateful Eight."
+        },
+        {
+          "q": "Vilka instrument spelar Bernard Herrmanns musik till Hitchcocks Psycho (1960)?",
+          "options": ["Bara stråkar", "Bara blåsinstrument", "Stråkar och piano", "Full orkester med slagverk"],
+          "fact": "Hitchcock hade bett om jazzmusik. Herrmann valde stråkar, vars enhetliga klang han tyckte speglade filmens svartvita foto."
+        }
+      ]
+    }
+  ]
+}

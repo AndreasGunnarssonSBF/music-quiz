@@ -1,0 +1,59 @@
+{
+  "title": "Disco, dansband och elektroniskt: från Bee Gees till Swedish House Mafia",
+  "description": "Allt som får folk ut på dansgolvet: discokulor, dansbandsveckor, technopionjärer och svenska DJ-stjärnor.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Discofeber",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken skådespelare dansar i huvudrollen i filmen \"Saturday Night Fever\" från 1977?", "options": ["John Travolta", "Patrick Swayze", "Richard Gere", "Kevin Bacon"], "fact": "Filmens soundtrack, med flera låtar av Bee Gees, vann Grammy för årets album." },
+        { "q": "Bee Gees bestod av tre bröder. Vad hette de i efternamn?", "options": ["Gibb", "Everly", "Gallagher", "Wilson"], "fact": "Lillebror Andy Gibb hade egna hits på 1970-talet men var aldrig medlem i Bee Gees." },
+        { "q": "Vem sjöng \"I Will Survive\" 1978?", "options": ["Gloria Gaynor", "Donna Summer", "Diana Ross", "Chaka Khan"], "fact": "Låten vann Grammy för bästa discoinspelning 1980, det enda år priset delades ut." },
+        { "q": "Vilka sjöng discohiten \"We Are Family\" 1979?", "options": ["Sister Sledge", "The Pointer Sisters", "The Three Degrees", "The Emotions"], "fact": "Gruppen bestod av systrarna Kathy, Joni, Debbie och Kim Sledge från Philadelphia. Låten blev etta på den amerikanska R&B-listan och tvåa på Billboard Hot 100." },
+        { "q": "Vilken grupp hade sin största hit med \"Y.M.C.A.\" 1978?", "options": ["Village People", "Boney M.", "KC and the Sunshine Band", "Chic"], "fact": "År 2020 togs låten med i USA:s nationella register över kulturellt viktiga ljudinspelningar." },
+        { "q": "Vem producerade Donna Summers \"I Feel Love\" 1977, tillsammans med Pete Bellotte?", "options": ["Giorgio Moroder", "Nile Rodgers", "Quincy Jones", "Jean-Michel Jarre"], "fact": "I stället för en orkester byggdes låten på en lånad Moog-synt, något nytt för disco på den tiden." }
+      ]
+    },
+    {
+      "title": "Dansband så det svänger",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket band spelade 1967 in originalet av \"Jag ringer på fredag\"?", "options": ["Sven-Ingvars", "Vikingarna", "Thorleifs", "Lasse Stefanz"], "fact": "Bandets sångare Sven-Erik Magnusson utsågs redan 1959 till Värmlands rockkung." },
+        { "q": "Vilket dansband fick sitt stora genombrott 1975 med \"Gråt inga tårar\"?", "options": ["Thorleifs", "Sven-Ingvars", "Vikingarna", "Lasse Stefanz"], "fact": "Singeln hade sålt guld redan innan den släpptes och gick till slut i över 300 000 exemplar." },
+        { "q": "I vilken ort hålls Svenska dansbandsveckan varje sommar?", "options": ["Malung", "Mora", "Leksand", "Rättvik"], "fact": "Festivalen hålls vecka 29 i Folkets park Orrskogen och lockar runt 40 000 besökare." },
+        { "q": "I vilken stad bildades Lasse Stefanz 1967?", "options": ["Kristianstad", "Hässleholm", "Ystad", "Växjö"], "fact": "Bandet stavades först Lasse Stefans. Sångaren Olle Jönsson var en av dem som bildade det." },
+        { "q": "Vilket band vann den första säsongen av SVT:s Dansbandskampen 2008?", "options": ["Larz-Kristerz", "Scotts", "Elisa's", "Casanovas"], "fact": "Bandet kommer från Älvdalen och spelade senare in albumet \"Från Älvdalen till Nashville\" i USA." },
+        { "q": "Kikki Danielsson har gjort dansbandsskivor med två band: Wizex och vilket mer?", "options": ["Roosarna", "Vikingarna", "Arvingarna", "Thorleifs"], "fact": "Hon gjorde nio album med Wizex och sju med Roosarna, och hade flera Svensktoppshits under 1990-talet." }
+      ]
+    },
+    {
+      "title": "Syntar och svenska DJ:s",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem av dessa är INTE medlem i Swedish House Mafia?", "options": ["Avicii", "Axwell", "Steve Angello", "Sebastian Ingrosso"], "fact": "Under åren då gruppen låg nere fortsatte Axwell och Ingrosso som duon Axwell & Ingrosso." },
+        { "q": "Vilket land kom duon Daft Punk från?", "options": ["Frankrike", "Belgien", "Tyskland", "Schweiz"], "fact": "Duon bildades i Paris 1993. Från 1999 visade de sig nästan bara i robothjälmar, i silver och guld." },
+        { "q": "Vilken svensk sångare hörs på Swedish House Mafias \"Don't You Worry Child\"?", "options": ["John Martin", "Danny Saucedo", "Eric Saade", "Darin"], "fact": "Låten gick direkt in som etta i Storbritannien och blev gruppens enda topp tio-hit i USA." },
+        { "q": "Vilket tyskt band släppte albumet \"Autobahn\" 1974?", "options": ["Kraftwerk", "Tangerine Dream", "Can", "Neu!"], "fact": "Bandet bildades i Düsseldorf 1970. Titellåten blev en hit i USA efter att en radiostation i Chicago börjat spela den." },
+        { "q": "I vilken stad föddes housemusiken i början av 1980-talet?", "options": ["Chicago", "Detroit", "New York", "Berlin"], "fact": "Namnet brukar kopplas till klubben The Warehouse, där DJ Frankie Knuckles, kallad housens gudfar, spelade." },
+        { "q": "The Knifes \"Heartbeats\" fick nytt liv i en akustisk version på debutalbumet \"Veneer\" 2003. Vilken svensk artist gjorde den?", "options": ["José González", "Håkan Hellström", "Lars Winnerbäck", "Moneybrother"], "fact": "The Knife var syskonen Karin och Olof Dreijer från Göteborg. Låten har också spelats in av bland andra Ellie Goulding och Amason." }
+      ]
+    },
+    {
+      "title": "Dansgolvets kuriosa",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "I vilken stad låg den legendariska discoklubben Studio 54?", "options": ["New York", "Los Angeles", "Paris", "Miami"], "fact": "Huset byggdes 1927 som operahus och är i dag en teater på Broadway." },
+        { "q": "Vilken svensk grupp släppte \"Crying at the Discoteque\" år 2000?", "options": ["Alcazar", "Army of Lovers", "Ace of Base", "Arvingarna"], "fact": "Låten bygger på en slinga från Sheila and B. Devotions discohit \"Spacer\" från 1979." },
+        { "q": "Dr. Alban kom till Sverige för att studera vid Lunds universitet. Vad utbildade han sig till?", "options": ["Tandläkare", "Läkare", "Veterinär", "Apotekare"], "fact": "Han började arbeta som DJ för att finansiera studierna. \"It's My Life\" från 1992 blev en världshit." },
+        { "q": "Vilket band släppte discoklassikern \"Le Freak\" 1978?", "options": ["Chic", "Kool & the Gang", "Earth, Wind & Fire", "KC and the Sunshine Band"], "fact": "Inspelningen valdes 2015 in i Grammy Hall of Fame." },
+        { "q": "Vilken svensk eurodanceartist heter egentligen Martin Erikson och var tidigare trummis i hårdrocksband?", "options": ["E-Type", "Basshunter", "Dr. Alban", "Rednex"], "fact": "Han är född 1965 i Uppsala." },
+        { "q": "Eric Prydz \"Call on Me\" från 2004 bygger på en låt av Steve Winwood. Vilken?", "options": ["Valerie", "Higher Love", "Roll with It", "While You See a Chance"], "fact": "Call on Me gick upp som etta på den brittiska singellistan i september 2004." }
+      ]
+    }
+  ]
+}

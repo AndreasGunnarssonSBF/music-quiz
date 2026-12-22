@@ -833,6 +833,8 @@ class AdminHandler(BaseHandler):
             return self.file(os.path.join(d, parts[1] if len(parts) > 1 else ""), d, cache="no-cache")
         if p == "/api/admin/ping":
             return self.send(200, b'{"ok":true}')
+        if p == "/api/admin/bank":
+            return self.send(200, _json({"quizzes": library.bank_list(library.bank_dir())}))
         if p == "/api/admin/info":
             with a.game.cond:
                 active = a.game.quiz.id if a.game.quiz else None
@@ -1046,7 +1048,7 @@ class AdminHandler(BaseHandler):
         if d is None:
             return self.err(400, "Ogiltig förfrågan.")
         hub = self.app.hub
-        if hub is not None and p.startswith("/api/admin/quiz/"):
+        if hub is not None and (p.startswith("/api/admin/quiz/") or p == "/api/admin/bank/add"):
             with hub.storage_lock:
                 if p in ("/api/admin/quiz/new", "/api/admin/quiz/save"):
                     error = hub.storage_error(self.app, int(self.headers.get("Content-Length") or 0))
@@ -1062,9 +1064,23 @@ class AdminHandler(BaseHandler):
         try:
             if p == "/api/admin/ping":
                 return self.send(200, b'{"ok":true}')
-            if p == "/api/admin/quiz/new":
-                quiz = d.get("quiz") if isinstance(d.get("quiz"), dict) else None
-                qid = lib.create(str(d.get("title") or (quiz or {}).get("title") or "Nytt quiz"), quiz=quiz)
+            if p in ("/api/admin/quiz/new", "/api/admin/bank/add"):
+                if p == "/api/admin/bank/add":
+                    quiz = library.bank_quiz(library.bank_dir(), d.get("id"))
+                    if quiz is None:
+                        return self.err(404, "Quizet finns inte.")
+                    title = quiz["title"]
+                    quiz["rules"] = library.new_quiz(title)["rules"]
+                    if a.hub is not None:
+                        # Kvoten gäller filen som skrivs, inklusive plattformens radslut.
+                        payload = json.dumps(library.clean_quiz(quiz), ensure_ascii=False, indent=2)
+                        error = a.hub.storage_error(a, len(payload.replace("\n", os.linesep).encode("utf-8")))
+                        if error:
+                            return self.err(*error)
+                else:
+                    quiz = d.get("quiz") if isinstance(d.get("quiz"), dict) else None
+                    title = str(d.get("title") or (quiz or {}).get("title") or "Nytt quiz")
+                qid = lib.create(title, quiz=quiz)
                 if a.hub is not None:
                     a.hub.invalidate_usage(a)
                 return self.send(200, _json({"id": qid}))
@@ -1140,7 +1156,8 @@ class AdminHandler(BaseHandler):
         except KeyError:
             return self.err(404, "Quizet finns inte.")
         except (OSError, ValueError) as e:
-            if a.hub is not None and p in ("/api/admin/quiz/new", "/api/admin/quiz/save", "/api/admin/quiz/duplicate"):
+            if a.hub is not None and p in ("/api/admin/quiz/new", "/api/admin/quiz/save",
+                                          "/api/admin/quiz/duplicate", "/api/admin/bank/add"):
                 a.hub.invalidate_usage(a)
             return self.err(500, f"Något gick fel: {e}")
         return self.err(404, "404")

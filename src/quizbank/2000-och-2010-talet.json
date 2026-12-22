@@ -1,0 +1,275 @@
+{
+  "title": "Hits från 2000- och 2010-talet",
+  "description": "Från Crazy in Love till Euphoria: svenska och internationella hits från två decennier av pop, dans och streaming.",
+  "level": "Lätt",
+  "rounds": [
+    {
+      "title": "Svenska succéer",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilket band vann Melodifestivalen 2007 med \"The Worrying Kind\"?",
+          "options": [
+            "The Ark",
+            "Kent",
+            "Mando Diao",
+            "Sugarplum Fairy"
+          ],
+          "fact": "Bandet bildades i Rottne utanför Växjö och leds av sångaren Ola Salo. I Eurovision i Helsingfors samma år kom de på 18:e plats."
+        },
+        {
+          "q": "Vilken svensk DJ släppte \"Levels\" 2011?",
+          "options": [
+            "Avicii",
+            "Alesso",
+            "Otto Knows",
+            "Eric Prydz"
+          ],
+          "fact": "Sångslingan i Levels kommer från Etta James inspelning \"Something's Got a Hold on Me\" från 1962."
+        },
+        {
+          "q": "Vilken svensk trio fick en internationell hit 2006 med visslingslåten \"Young Folks\"?",
+          "options": [
+            "Peter Bjorn and John",
+            "Teddybears",
+            "Miike Snow",
+            "The Radio Dept."
+          ],
+          "fact": "På låten sjunger Victoria Bergsman från The Concretes duett med Peter Morén."
+        },
+        {
+          "q": "Med vilken låt vann Måns Zelmerlöw Eurovision 2015?",
+          "options": [
+            "Heroes",
+            "Cara Mia",
+            "Hope & Glory",
+            "Fire in the Rain"
+          ],
+          "fact": "Måns hade tävlat i Melodifestivalen två gånger tidigare: 2007 med Cara Mia och 2009 med Hope & Glory."
+        },
+        {
+          "q": "Zara Larsson vann tv-programmet Talang 2008. Hur gammal var hon då?",
+          "options": [
+            "10 år",
+            "8 år",
+            "12 år",
+            "14 år"
+          ],
+          "fact": "Hon vann 500 000 kronor och sjöng bland annat Celine Dions \"My Heart Will Go On\" i tävlingen."
+        },
+        {
+          "q": "Vilken svensk låtskrivare var med och skrev både Katy Perrys \"I Kissed a Girl\" (2008) och Taylor Swifts \"Shake It Off\" (2014)?",
+          "options": [
+            "Max Martin",
+            "RedOne",
+            "Denniz Pop",
+            "Benny Andersson"
+          ],
+          "fact": "Han heter egentligen Martin Sandberg. Det var producenten Denniz Pop på Cheiron i Stockholm som gav honom namnet Max Martin."
+        }
+      ]
+    },
+    {
+      "title": "Nollnolltalets hitparad",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem sjöng \"Crazy in Love\" tillsammans med Jay-Z 2003?",
+          "options": [
+            "Beyoncé",
+            "Rihanna",
+            "Alicia Keys",
+            "Kelly Rowland"
+          ],
+          "fact": "Den kända blåsslingan i början är lånad från The Chi-Lites låt \"Are You My Woman? (Tell Me So)\" från 1970."
+        },
+        {
+          "q": "Vilken artist hade en jättehit med \"Umbrella\" 2007?",
+          "options": [
+            "Rihanna",
+            "Nelly Furtado",
+            "Shakira",
+            "Christina Aguilera"
+          ],
+          "fact": "Umbrella låg etta i tio veckor i rad i Storbritannien, längst av alla singlar under 2000-talets första decennium."
+        },
+        {
+          "q": "Vilken duo låg bakom \"Hey Ya!\" 2003?",
+          "options": [
+            "OutKast",
+            "Gnarls Barkley",
+            "The Neptunes",
+            "Black Eyed Peas"
+          ],
+          "fact": "André 3000 skrev och producerade låten själv. Den låg etta på Billboard Hot 100 i nio veckor."
+        },
+        {
+          "q": "Med vilken låt vann Lena Philipsson Melodifestivalen 2004?",
+          "options": [
+            "Det gör ont",
+            "Kärleken är evig",
+            "Dansa i neon",
+            "Delirium"
+          ],
+          "fact": "I Eurovision sjöng hon den engelska versionen \"It Hurts\" och slutade femma."
+        },
+        {
+          "q": "Vilken artist slog igenom 2008 med debutsingeln \"Just Dance\"?",
+          "options": [
+            "Lady Gaga",
+            "Katy Perry",
+            "Kesha",
+            "Lily Allen"
+          ],
+          "fact": "Låten tog 22 veckor på sig att klättra till förstaplatsen på Billboard Hot 100."
+        },
+        {
+          "q": "Vilken låt blev Coldplays första etta både i Storbritannien och i USA, år 2008?",
+          "options": [
+            "Viva la Vida",
+            "Clocks",
+            "Yellow",
+            "Fix You"
+          ],
+          "fact": "Det var första gången sedan Rod Stewarts \"Maggie May\" 1971 som en brittisk akt låg etta i Storbritannien och USA samtidigt."
+        }
+      ]
+    },
+    {
+      "title": "Tiotalets öronmaskar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem sjöng \"Shape of You\" 2017?",
+          "options": [
+            "Ed Sheeran",
+            "Shawn Mendes",
+            "Sam Smith",
+            "Justin Bieber"
+          ],
+          "fact": "Den blev 2021 den första låten på Spotify som spelats tre miljarder gånger."
+        },
+        {
+          "q": "Adele har döpt sina album efter sin ålder. Vilket av dem kom 2011?",
+          "options": [
+            "21",
+            "19",
+            "25",
+            "30"
+          ],
+          "fact": "21 blev världens mest sålda album både 2011 och 2012 och vann Grammy för årets album."
+        },
+        {
+          "q": "Vem sjunger på Mark Ronsons \"Uptown Funk\"?",
+          "options": [
+            "Bruno Mars",
+            "Pharrell Williams",
+            "Justin Timberlake",
+            "Usher"
+          ],
+          "fact": "Låten låg etta på Billboard Hot 100 i 14 veckor i rad och i sju veckor på den brittiska singellistan."
+        },
+        {
+          "q": "Vilken fransk duo släppte \"Get Lucky\" 2013?",
+          "options": [
+            "Daft Punk",
+            "Justice",
+            "Air",
+            "Cassius"
+          ],
+          "fact": "Gitarrslingan spelas av Nile Rodgers från discobandet Chic, och Pharrell Williams sjunger."
+        },
+        {
+          "q": "Psys \"Gangnam Style\" blev första YouTube-videon med en miljard visningar. Vilket land kommer Psy från?",
+          "options": [
+            "Sydkorea",
+            "Japan",
+            "Kina",
+            "Thailand"
+          ],
+          "fact": "Miljardgränsen passerades den 21 december 2012, ungefär fem månader efter att videon lagts upp."
+        },
+        {
+          "q": "Pharrell Williams låt \"Happy\" skrevs till en tecknad film. Vilken?",
+          "options": [
+            "Dumma mej 2",
+            "Frost",
+            "Toy Story 3",
+            "Ice Age 4"
+          ],
+          "fact": "Happy nominerades till en Oscar för bästa sång men förlorade mot \"Let It Go\" från Frost."
+        }
+      ]
+    },
+    {
+      "title": "Featuring och fun facts",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem sjunger på Aviciis \"Wake Me Up\" från 2013?",
+          "options": [
+            "Aloe Blacc",
+            "John Legend",
+            "Ne-Yo",
+            "Pharrell Williams"
+          ],
+          "fact": "Den akustiska gitarren spelas av Mike Einziger från rockbandet Incubus, som också var med och skrev låten."
+        },
+        {
+          "q": "Vilken rappare medverkar på Justin Biebers \"Baby\" från 2010?",
+          "options": [
+            "Ludacris",
+            "Lil Wayne",
+            "Nelly",
+            "Kanye West"
+          ],
+          "fact": "Videon till Baby var den mest visade på YouTube tills Gangnam Style gick förbi i november 2012."
+        },
+        {
+          "q": "Vem gästar på singelversionen av Sias \"Cheap Thrills\" från 2016?",
+          "options": [
+            "Sean Paul",
+            "Shaggy",
+            "Pitbull",
+            "Wyclef Jean"
+          ],
+          "fact": "Låten skrevs först till Rihanna, som tackade nej. Den blev Sias första etta på Billboard Hot 100."
+        },
+        {
+          "q": "Spotify startades i Stockholm av Daniel Ek och Martin Lorentzon. Vilket år grundades företaget?",
+          "options": [
+            "2006",
+            "2003",
+            "2010",
+            "2012"
+          ],
+          "fact": "Tjänsten öppnade för användare först i oktober 2008, efter två år av utveckling och avtal med skivbolagen."
+        },
+        {
+          "q": "Vem sjunger duett med Gotye i \"Somebody That I Used to Know\" (2011)?",
+          "options": [
+            "Kimbra",
+            "Lorde",
+            "Ellie Goulding",
+            "Florence Welch"
+          ],
+          "fact": "Kimbra kommer från Nya Zeeland. Låten vann Grammy för Årets inspelning 2013."
+        },
+        {
+          "q": "Lykke Lis \"I Follow Rivers\" blev en dansgolvshit i Europa tack vare en remix. Vem gjorde den?",
+          "options": [
+            "The Magician",
+            "Lost Frequencies",
+            "Netsky",
+            "Stromae"
+          ],
+          "fact": "The Magician är belgisk DJ, och remixen gick upp som etta i bland annat Tyskland och Italien."
+        }
+      ]
+    }
+  ]
+}

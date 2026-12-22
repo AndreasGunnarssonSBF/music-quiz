@@ -1,0 +1,59 @@
+{
+  "title": "ABBA",
+  "description": "Fyra bokstäver, fyra medlemmar och hits i femtio år. Från Hep Stars till digitala avatarer i London – hur väl känner du ABBA?",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Fyra bokstäver",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vad står namnet ABBA för?", "options": ["Förbokstäverna i medlemmarnas förnamn", "Förbokstäverna i medlemmarnas efternamn", "Namnet på deras första skivbolag", "Gatan där de repeterade"], "fact": "Abba var också namnet på ett känt svenskt fiskkonservbolag, så namnet var först en ordlek." },
+        { "q": "Vem var ABBA:s manager och skivbolagschef?", "options": ["Stig \"Stikkan\" Anderson", "Bert Karlsson", "Bengt Palmers", "Michael B. Tretow"], "fact": "Stig Anderson grundade 1989 Polarpriset, ett internationellt musikpris på en miljon kronor." },
+        { "q": "I vilket land föddes Anni-Frid \"Frida\" Lyngstad?", "options": ["Norge", "Tyskland", "Finland", "Danmark"], "fact": "Hon föddes 1945 i Bjørkåsen i Ballangen och växte upp i Torshälla utanför Eskilstuna." },
+        { "q": "I vilket band spelade Benny Andersson innan ABBA bildades?", "options": ["Hep Stars", "Hootenanny Singers", "Tages", "Sven-Ingvars"], "fact": "Björn Ulvaeus kom i sin tur från Hootenanny Singers." },
+        { "q": "Vilken ABBA-låt blev gruppens enda etta på USA:s Billboardlista?", "options": ["Dancing Queen", "Waterloo", "Take a Chance on Me", "The Winner Takes It All"], "fact": "\"Dancing Queen\" toppade dessutom listorna i 15 andra länder. \"Waterloo\" nådde som bäst sjätte plats i USA." },
+        { "q": "Vad heter ABBA:s album från 2021, gruppens första nya album på 40 år?", "options": ["Voyage", "The Visitors", "Arrival", "Super Trouper"], "fact": "Voyage släpptes den 5 november 2021, nästan exakt 40 år efter The Visitors från november 1981." }
+      ]
+    },
+    {
+      "title": "Mamma mia, vilka låtar!",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem spelade Donna i filmen Mamma Mia! från 2008?", "options": ["Meryl Streep", "Julia Roberts", "Diane Keaton", "Glenn Close"], "fact": "Stellan Skarsgård spelar en av de tre möjliga papporna, tillsammans med Pierce Brosnan och Colin Firth." },
+        { "q": "\"Super Trouper\" är egentligen namnet på …", "options": ["En sorts strålkastare", "En gitarrmodell", "En turnébuss", "En cirkusakrobat"], "fact": "Super Trouper var också titeln på ABBA:s sjunde studioalbum, som kom i november 1980." },
+        { "q": "Vilken ABBA-låt spelade Frida först in på svenska, på sitt soloalbum \"Frida ensam\" från 1975?", "options": ["Fernando", "Chiquitita", "Hasta Mañana", "Dancing Queen"], "fact": "Den svenska texten skrevs av Stig Anderson. ABBA:s engelska version kom som singel i mars 1976." },
+        { "q": "Intäkterna från vilken ABBA-låt går i dag oavkortat till UNICEF?", "options": ["Chiquitita", "Fernando", "Thank You for the Music", "Money, Money, Money"], "fact": "Gruppen skänkte först halva intäkterna efter Music for UNICEF-konserten 1979 och höjde till hela beloppet 2014." },
+        { "q": "Vem sjunger \"Fernando\" i filmen Mamma Mia! Here We Go Again från 2018?", "options": ["Cher", "Madonna", "Céline Dion", "Barbra Streisand"], "fact": "Samma år gav Cher ut ett helt album med ABBA-låtar, med titeln Dancing Queen." },
+        { "q": "I vilket fordon poserar gruppen på omslaget till albumet Arrival från 1976?", "options": ["En helikopter", "En segelbåt", "En veteranbil", "Ett ånglok"], "fact": "Bilderna togs på Barkarby flygfält nordväst om Stockholm." }
+      ]
+    },
+    {
+      "title": "Björn, Benny och livet efter",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilken musikal skrev Benny Andersson och Björn Ulvaeus tillsammans med Tim Rice?", "options": ["Chess", "Evita", "Cats", "Les Misérables"], "fact": "Chess kom som konceptalbum 1984 och handlar om en amerikansk och en sovjetisk stormästare som möts i schack under kalla kriget." },
+        { "q": "Vilken musikal av Benny och Björn bygger på Vilhelm Mobergs utvandrarromaner?", "options": ["Kristina från Duvemåla", "Mio min Mio", "Ronja Rövardotter", "Pelle Svanslös"], "fact": "Den hade urpremiär på Malmö Opera den 7 oktober 1995." },
+        { "q": "Vilken sångerska sjunger i Benny Anderssons orkester (BAO)?", "options": ["Helen Sjöholm", "Lisa Nilsson", "Sarah Dawn Finer", "Carola"], "fact": "Sedan 2004 sjunger även Tommy Körberg i orkestern." },
+        { "q": "Var i Stockholm ligger ABBA The Museum?", "options": ["Djurgården", "Gamla stan", "Södermalm", "Kungsholmen"], "fact": "Museet öppnade i maj 2013." },
+        { "q": "I vilken stad går ABBA Voyage, konserten där gruppen uppträder som digitala avatarer?", "options": ["London", "Stockholm", "Las Vegas", "Berlin"], "fact": "Premiären var den 27 maj 2022 i den specialbyggda ABBA Arena i Queen Elizabeth Olympic Park." },
+        { "q": "Vilket band spelade in albumet \"In Through the Out Door\" (1979) i ABBA:s Polar Studios i Stockholm?", "options": ["Led Zeppelin", "Queen", "Deep Purple", "The Rolling Stones"], "fact": "Även Genesis spelade in ett album där: Duke från 1980." }
+      ]
+    },
+    {
+      "title": "Superfanens slutprov",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Med vilken låt kom ABBA trea i Melodifestivalen 1973?", "options": ["Ring Ring", "Waterloo", "Honey, Honey", "SOS"], "fact": "Ring Ring blev också titeln på gruppens första studioalbum." },
+        { "q": "Vad kallade sig de fyra blivande ABBA-medlemmarna när de började uppträda tillsammans 1970?", "options": ["Festfolket", "Glada laxarna", "Partypolarna", "Hepkvartetten"], "fact": "1972–1973 hette gruppen Björn & Benny, Agnetha & Anni-Frid. Först därefter tog de namnet ABBA." },
+        { "q": "Vem regisserade ABBA: The Movie från 1977?", "options": ["Lasse Hallström", "Ingmar Bergman", "Bo Widerberg", "Roy Andersson"], "fact": "Filmen hade premiär i Australien i december 1977, innan den visades i Sverige." },
+        { "q": "Vilket år valdes ABBA in i Rock and Roll Hall of Fame?", "options": ["2010", "2001", "2005", "2015"], "fact": "De presenterades av Barry och Robin Gibb från Bee Gees." },
+        { "q": "Vilken låt utsågs 2005 till den bästa i Eurovisions dittills 50-åriga historia?", "options": ["Waterloo", "Volare (Nel blu dipinto di blu)", "Hold Me Now", "Save Your Kisses for Me"], "fact": "Omröstningen hölls vid jubileumsgalan Congratulations den 22 oktober 2005." },
+        { "q": "Hur många studioalbum hade ABBA gett ut när Voyage kom 2021, Voyage inräknat?", "options": ["Nio", "Sju", "Åtta", "Tio"], "fact": "De åtta första kom 1973–1981, från Ring Ring till The Visitors. Nummer nio, Voyage, kom 2021." }
+      ]
+    }
+  ]
+}

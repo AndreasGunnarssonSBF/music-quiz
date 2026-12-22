@@ -1,0 +1,59 @@
+{
+  "title": "Melodifestivalen genom tiderna",
+  "description": "Från Alice Babs och ABBA till KAJ och Felicia – hur väl kan du Sveriges största musiktävling och våra Eurovisionsegrar?",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "Segrare i glitter",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem vann Melodifestivalen 2012 med låten \"Euphoria\"?", "options": ["Loreen", "Danny Saucedo", "Molly Sandén", "Sarah Dawn Finer"], "fact": "\"Euphoria\" vann sedan Eurovision i Baku med 372 poäng." },
+        { "q": "Vilket år vann ABBA Melodifestivalen med \"Waterloo\"?", "options": ["1974", "1972", "1975", "1977"], "fact": "Samma vår vann låten Eurovision i Brighton – Sveriges allra första seger i tävlingen." },
+        { "q": "Vem vann Melodifestivalen 2015 med låten \"Heroes\"?", "options": ["Måns Zelmerlöw", "Eric Saade", "Danny Saucedo", "Darin"], "fact": "Han vann Eurovision i Wien med 365 poäng och ledde året därpå Eurovision i Stockholm tillsammans med Petra Mede." },
+        { "q": "Vem vann Melodifestivalen 2004 med \"Det gör ont\"?", "options": ["Lena Philipsson", "Shirley Clamp", "Pernilla Wahlgren", "Linda Bengtzing"], "fact": "Låten skrevs av Orup och kom femma i Eurovision i Istanbul, på engelska som \"It Hurts\"." },
+        { "q": "Carola har vunnit Melodifestivalen tre gånger som soloartist. Vilka år?", "options": ["1983, 1991 och 2006", "1983, 1990 och 2005", "1982, 1991 och 2006", "1984, 1991 och 2007"], "fact": "I Eurovision kom hon trea med \"Främling\" 1983, vann med \"Fångad av en stormvind\" 1991 och kom femma med \"Invincible\" 2006." },
+        { "q": "Vilken trio från Vörå i finländska Österbotten vann Melodifestivalen 2025?", "options": ["KAJ", "Smash Into Pieces", "Medina", "Panetoz"], "fact": "Med \"Bara bada bastu\" kom KAJ fyra i Eurovision i Basel." }
+      ]
+    },
+    {
+      "title": "Douze points åt Sverige",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Hur många Eurovisionsegrar hade Sverige totalt efter segern 2023?", "options": ["Sju", "Fem", "Sex", "Åtta"], "fact": "Det tangerade Irlands rekord. Segrarna kom 1974, 1984, 1991, 1999, 2012, 2015 och 2023." },
+        { "q": "Med vilken låt vann Herreys Eurovision 1984?", "options": ["Diggi-Loo Diggi-Ley", "Främling", "Bra vibrationer", "Dag efter dag"], "fact": "Herreys bestod av de tre bröderna Per, Richard och Louis Herrey." },
+        { "q": "Vem kom femma för Sverige i Eurovision 2016 i Stockholm med \"If I Were Sorry\"?", "options": ["Frans", "Oscar Zia", "Robin Bengtsson", "Ace Wilder"], "fact": "Han var 17 år när han vann Melodifestivalen och blev därmed den näst yngsta vinnaren, efter Carola som var 16 år 1983." },
+        { "q": "I vilken stad vann Carola Eurovision 1991 med \"Fångad av en stormvind\"?", "options": ["Rom", "Zagreb", "Dublin", "Lausanne"], "fact": "Sverige och Frankrike fick lika många poäng, och tävlingens regel för oavgjort användes för första gången – till Sveriges fördel." },
+        { "q": "Vilken stad var värd när Eurovision hölls i Sverige 2024?", "options": ["Malmö", "Stockholm", "Göteborg", "Helsingborg"], "fact": "Malmö har varit värdstad tre gånger: 1992, 2013 och 2024." },
+        { "q": "Vilken placering fick Alice Babs med \"Lilla stjärna\", Sveriges allra första Eurovisionbidrag 1958?", "options": ["Fjärde", "Första", "Andra", "Nionde"], "fact": "Det förblev Sveriges bästa resultat tills Lill Lindfors och Svante Thuresson kom tvåa med \"Nygammal vals\" 1966." }
+      ]
+    },
+    {
+      "title": "Bakom kulisserna",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vilket år införde Melodifestivalen deltävlingar som turnerar runt Sverige?", "options": ["2002", "1995", "2006", "2010"], "fact": "Mellan 2002 och 2012 hölls finalen i Globen i Stockholm." },
+        { "q": "Vad hette under många år uppsamlingsheatet där trean och fyran i deltävlingarna fick en ny chans?", "options": ["Andra chansen", "Sista chansen", "Jokerkvällen", "Comebacken"], "fact": "Det första året, 2002, hette uppsamlingen Vinnarnas val. Namnet Andra chansen användes fram till 2021." },
+        { "q": "I vilken arena avgjordes Melodifestivalens final åren 2013–2026, med undantag för 2021?", "options": ["Strawberry Arena (f.d. Friends Arena)", "Avicii Arena (f.d. Globen)", "Scandinavium", "Malmö Arena"], "fact": "Arenan ligger i Solna, strax norr om Stockholm." },
+        { "q": "Vem dirigerade orkestern utklädd till Napoleon när ABBA framförde \"Waterloo\" i Eurovision 1974?", "options": ["Sven-Olof Walldoff", "Anders Berglund", "Lars Samuelson", "Curt-Eric Holmquist"], "fact": "Texten till \"Waterloo\" skrevs av ABBA:s manager Stig \"Stikkan\" Anderson." },
+        { "q": "Vilket år sattes tittarrekordet för en Melodifestivalfinal, med 4 242 000 tittare?", "options": ["2006", "1999", "2012", "2015"], "fact": "Det året vann Carola med \"Evighet\", som i Eurovision sjöngs på engelska som \"Invincible\"." },
+        { "q": "Sedan vilket år heter tävlingen officiellt \"Melodifestivalen\" i bestämd form?", "options": ["2001", "1967", "1982", "1993"], "fact": "Från 1967 hette den Melodifestival, utom 1971 och 1972 då uttagningen tillfälligt hade andra namn." }
+      ]
+    },
+    {
+      "title": "Mello-nördens finalrunda",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        { "q": "Vem skrev Carolas Eurovisionvinnare \"Fångad av en stormvind\"?", "options": ["Stephan Berg", "Thomas G:son", "Fredrik Kempe", "Orup"], "fact": "Stephan Berg både skrev och producerade låten, som gav Sverige landets tredje Eurovisionseger." },
+        { "q": "Från vilket land kommer tvillingarna Marcus & Martinus, som representerade Sverige i Eurovision 2024?", "options": ["Norge", "Danmark", "Finland", "Island"], "fact": "De växte upp i Trofors i Norge och kom nia med \"Unforgettable\" när Eurovision hölls i Malmö." },
+        { "q": "Vem av dessa artister har ALDRIG vunnit Melodifestivalen?", "options": ["Darin", "Sanna Nielsen", "Lena Philipsson", "Charlotte Perrelli"], "fact": "Darin tävlade bland annat 2010 med \"You're Out of My Life\". Sanna Nielsen vann 2014 med \"Undo\"." },
+        { "q": "Charlotte Nilsson vann 1999. Med vilken låt vann hon igen 2008, då som Charlotte Perrelli?", "options": ["Hero", "Invincible", "Popular", "Undo"], "fact": "Vinnarlåten 1999 hette \"Tusen och en natt\" på svenska och blev \"Take Me to Your Heaven\" i Eurovision." },
+        { "q": "Vem vann Melodifestivalen 2026 med låten \"My System\"?", "options": ["Felicia", "Greczula", "Medina", "Smash Into Pieces"], "fact": "Felicia Eriksson var tidigare sångerska i musikprojektet Fröken Snusk och tävlade under det namnet i Melodifestivalen 2024." },
+        { "q": "Vilken svensk grupp kom sist i Eurovision 1977 med låten \"Beatles\"?", "options": ["Forbes", "Chips", "Wizex", "Landslaget"], "fact": "Bidraget fick bara 2 poäng, båda från Västtyskland. Det var Sveriges första jumboplats sedan 1963." }
+      ]
+    }
+  ]
+}

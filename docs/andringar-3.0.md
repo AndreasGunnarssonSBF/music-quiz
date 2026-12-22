@@ -28,6 +28,14 @@ Skrivbordsappen finns kvar som reserv för den som vill köra utan internet.
 - **Import i delar:** stora quizfiler skickas i bitar om 32 MB, med förlopp och ett nytt försök per bit. Det gäller också i appen.
 - **Papperskorgen:** ett borttaget quiz finns kvar i sju dagar.
 - **Gränser i webbversionen:** 95 MB per fil, 2 GB per bibliotek och 40 bibliotek. Biblioteket visar hur mycket som är använt.
+- **📚 Färdiga quiz:** 20 färdiga quiz med 24 textfrågor var, till exempel Melodifestivalen, ABBA, 60- till 90-talet, rock, julmusik
+  och Eurovision. De läggs till i biblioteket med ett klick och går att ändra där. Varje fråga är skriven och kontrollerad mot
+  Wikipedia av en agent och sedan kontrollerad igen av en annan. 134 av 480 frågor rättades i den andra kontrollen, och dubbletter mellan
+  quizen byttes ut. Finns i både webbversionen och appen.
+- **📝 Egna frågor:** skriv frågorna som text eller i Excel (Fråga, Rätt svar, Fel 1–3, Fakta), klistra in och få ett quiz.
+  `Titel:` ger quizet ett namn och `#` startar en ny runda. Fel anges med radnummer.
+- **Bättre AI-instruktion** för *Skapa med AI*: varierade frågetyper, stigande svårighet, lekfulla rundnamn, inga textcitat och
+  faktakontroll. Den fungerar i Claude, ChatGPT och Copilot och kan kopieras direkt från hjälpsidan ("Så får du ett riktigt bra quiz").
 - **Föreslå med stadens AI** (bara webbversionen, när driften har lagt in en nyckel): i redigeraren fyller stadens egen språkmodell
   i tomma fel svarsalternativ för en runda, på ungefär en sekund. I låt- och omslagsrundor får modellen bara välja bland låtar,
   artister och album som redan finns i quizmasterns bibliotek, eftersom den annars hittade på svenska visnamn. Servern
@@ -66,7 +74,7 @@ Skrivbordsappen finns kvar som reserv för den som vill köra utan internet.
 - Adminkommandon: `admin list`, `admin restore` och `admin delete`. Se `docs/drift.md`.
 - AI-hjälpen slås på med `MUSIKQUIZ_AI_KEY` i `deploy/.env`: en FormA(I)-nyckel med klassen intern och scope `ai:chat`. Modellen är
   `hbg-coder`. Spärrar: 30 anrop per bibliotek och timme, högst 2 samtidiga och 40 frågor per anrop. Utan nyckel syns ingen knapp.
-- Testerna: `tests/test_server.py` (32 kontroller, oförändrad) och nya `tests/test_hosted.py` (261 kontroller, varav AI-hjälpen mot en låtsad tjänst). Båda körs i
+- Testerna: `tests/test_server.py` (32 kontroller, oförändrad) och nya `tests/test_hosted.py` (302 kontroller, varav AI-hjälpen mot en låtsad tjänst och formatet i alla 20 färdiga quiz). Båda körs i
   release-flödet.
 
 ## Inte provat än

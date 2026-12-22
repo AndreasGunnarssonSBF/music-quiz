@@ -53,6 +53,10 @@
   .switch input { width: 18px; height: 18px; accent-color: var(--pink); }
   .account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; }
   .account meter { width: 100px; }
+  .bank-list { display: grid; gap: 12px; }
+  .bank-list .card { padding: 14px; overflow-wrap: anywhere; }
+  .bank-list h4, .bank-list p { margin: 0 0 8px; }
+  .text-example { overflow-wrap: anywhere; }
   @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .welcome h2 { font-size: 32px; } }
 </style>
 </head>
@@ -91,6 +95,8 @@
     <h2 class="display">Dina quiz</h2>
     <button class="btn sm" id="new">+ Nytt quiz</button>
     <button class="btn ghost sm" id="aiNew">✨ Skapa med AI</button>
+    <button class="btn ghost sm" id="bank">📚 Färdiga quiz</button>
+    <button class="btn ghost sm" id="textNew">📝 Egna frågor</button>
     <button class="btn ghost sm" id="import" title="Öppna en .musikquiz.zip som någon delat med dig">Importera…</button>
     <input type="file" id="importFile" accept=".zip,application/zip" class="hidden">
   </div>
@@ -104,10 +110,11 @@
   </div>
 </div>
 
-<dialog id="dlg"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" id="dlgBtns"></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgTitle"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="row" id="dlgBtns"></div></dialog>
 <div class="toast hidden" id="toast"></div>
 
 <script src="/static/ai.js"></script>
+<script src="/static/textquiz.js"></script>
 <script src="/static/session.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -340,11 +347,126 @@ async function newQuiz() {
   try { const d = await api("/api/admin/quiz/new", { title: title || "Nytt quiz" }); location.href = "/edit?id=" + encodeURIComponent(d.id); }
   catch (e) { toast(e.message, true); }
 }
+
+function quizCounts(rounds, questions, separator) {
+  return `${rounds} ${rounds === 1 ? "runda" : "rundor"}${separator}${questions} ${questions === 1 ? "fråga" : "frågor"}`;
+}
+
+function showBank() {
+  dialog("Färdiga quiz", `<div class="bank-list" id="bankList"><p role="status">Hämtar färdiga quiz…</p></div>
+    <p class="err" id="bankError" role="status"></p>`, [["Stäng", null, "ghost"]], async (d, close) => {
+    const list = d.querySelector("#bankList"), error = d.querySelector("#bankError");
+    try {
+      const r = await fetch("/api/admin/bank", { cache: "no-store" });
+      if (!sessionAllows(r.status)) throw new Error("Du har loggats ut.");
+      if (!r.ok) throw new Error("Kunde inte hämta färdiga quiz.");
+      const { quizzes } = await r.json();
+      if (!quizzes.length) {
+        list.textContent = "Inga färdiga quiz finns ännu.";
+        return;
+      }
+      list.innerHTML = quizzes.map((q) => `<article class="card">
+        <h4>${esc(q.title)}</h4><p class="hint">${esc(q.level)} · ${esc(quizCounts(q.rounds, q.questions, " · "))}</p>
+        <p>${esc(q.description)}</p><button class="btn sm">Lägg till i mitt bibliotek</button>
+      </article>`).join("");
+      list.querySelectorAll("button").forEach((button, index) => {
+        const q = quizzes[index];
+        button.onclick = async () => {
+          error.textContent = "";
+          button.disabled = true;
+          try {
+            await api("/api/admin/bank/add", { id: q.id });
+            store.set("mq_welcome_done", "1");
+            if (d.open && list.isConnected) close(null);
+            toast(`”${q.title}” finns nu i ditt bibliotek.`);
+            load();
+          } catch (e) { error.textContent = e.message; }
+          finally { button.disabled = false; }
+        };
+      });
+    } catch (e) {
+      list.textContent = "";
+      error.textContent = e.message;
+    }
+  });
+}
+
+const textTemplate = `Titel: Fredagsquiz
+# Instrument
+Hur många strängar har en vanlig gitarr? | 6 | 4 | 8 | 12 | Det finns också tolvsträngade gitarrer.
+Vilket instrument tillhör bleckblåsfamiljen? | Trumpet | Klarinett | Flöjt | Oboe
+# Musik på scen
+Vilken grupp sjöng Waterloo i Eurovision? | ABBA | Roxette | Europe | Ace of Base`;
+
+function textQuiz() {
+  dialog("Egna frågor", `<p>Klistra in en fråga per rad. Börja gärna med <code>Titel: Quizets namn</code> och använd <code># Rundans namn</code> för att börja en ny runda. Skilj fälten med tabb, <code>|</code> eller semikolon.</p>
+    <p>Du kan skriva i Excel med kolumnerna Fråga, Rätt svar, Fel 1, Fel 2, Fel 3, Fakta och klistra in raderna. Fyll i minst de tre första kolumnerna.</p>
+    <p class="hint text-example"><code>Hur många strängar har en vanlig gitarr? | 6 | 4 | 8</code></p>
+    <button class="btn ghost sm" id="copyTemplate">Kopiera mall</button>
+    <p id="templateStatus" class="hint" role="status"></p>
+    <textarea id="templateText" class="t hidden" rows="6" aria-label="Mall för egna frågor" readonly></textarea>
+    <label class="f" for="quizText">Frågor som text</label>
+    <textarea class="t" id="quizText" rows="8"></textarea>
+    <p id="textPreview" class="hint" role="status"></p>`,
+    [["Avbryt", null, "ghost"], ["Skapa quiz", null]], (d) => {
+      const input = d.querySelector("#quizText"), preview = d.querySelector("#textPreview");
+      const create = d.querySelector("#dlgBtns").lastElementChild;
+      const templateText = d.querySelector("#templateText"), templateStatus = d.querySelector("#templateStatus");
+      let quiz;
+      d.querySelector("#copyTemplate").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(textTemplate);
+          templateStatus.textContent = "Mallen är kopierad.";
+          templateText.classList.add("hidden");
+        } catch (e) {
+          templateText.value = textTemplate;
+          templateText.classList.remove("hidden");
+          templateText.focus();
+          templateText.select();
+          templateStatus.textContent = "Mallen är markerad. Kopiera den med Ctrl+C eller ⌘C.";
+        }
+      };
+      input.oninput = () => {
+        quiz = null;
+        preview.textContent = "";
+        preview.className = "hint";
+        if (input.value.trim()) {
+          try {
+            quiz = TextQuiz.parse(input.value);
+            const questions = quiz.rounds.reduce((sum, r) => sum + r.questions.length, 0);
+            preview.textContent = quizCounts(quiz.rounds.length, questions, " och ");
+          } catch (e) {
+            preview.className = "err";
+            preview.textContent = e.message;
+          }
+        }
+        create.disabled = !quiz;
+      };
+      create.onclick = async () => {
+        if (!quiz) return;
+        create.disabled = input.disabled = true;
+        try { await saveQuiz(quiz); }
+        catch (e) {
+          preview.className = "err";
+          preview.textContent = e.message;
+        } finally { create.disabled = input.disabled = false; }
+      };
+      input.oninput();
+      input.focus();
+    });
+}
+
+async function saveQuiz(quiz) {
+  const d = await api("/api/admin/quiz/new", { title: quiz.title, quiz });
+  store.set("mq_welcome_done", "1");
+  location.href = "/edit?id=" + encodeURIComponent(d.id);
+}
+
 function aiQuiz() {
   AI.open({
     title: "Skapa quiz med AI",
-    intro: "Du behöver inget konto i appen. Instruktionen kopieras till Claude eller ChatGPT, och svaret klistras tillbaka här. AI:n skriver frågor, svarsalternativ och fakta. Musik och bilder lägger du in själv efteråt – dra in alla filer på en gång i redigeraren.",
-    note: INFO?.ai ? "Stadens AI används bara för fel alternativ. Hela quiz skapas med Claude eller ChatGPT, eftersom den lokala modellen hittar på för mycket fakta." : "",
+    intro: "Instruktionen fungerar i Claude, ChatGPT och Microsoft Copilot. Klistra in svaret här. AI:n skriver frågor, svarsalternativ och fakta. Musik och bilder lägger du in själv efteråt – dra in alla filer på en gång i redigeraren.",
+    note: INFO?.ai ? "Stadens AI föreslår fel alternativ till frågor du redan har i redigeraren." : "",
     formHtml: `
       <div class="field"><label class="f" for="aiTheme">Tema</label><input class="t" id="aiTheme" name="theme" required maxlength="200" placeholder="T.ex. 80-talets svenska pop, Eurovision, filmmusik"></div>
       <div class="grid2">
@@ -366,16 +488,13 @@ function aiQuiz() {
         types: fd.getAll("types"), level: fd.get("level"), audience: fd.get("audience"), extra: fd.get("extra") });
     },
     applyLabel: "Skapa quizet",
-    apply: async (json) => {
-      const quiz = AI.toQuiz(json);
-      const d = await api("/api/admin/quiz/new", { title: quiz.title, quiz });
-      store.set("mq_welcome_done", "1");
-      location.href = "/edit?id=" + encodeURIComponent(d.id);
-    },
+    apply: (json) => saveQuiz(AI.toQuiz(json)),
   });
 }
 $("#new").onclick = newQuiz;
 $("#aiNew").onclick = aiQuiz;
+$("#bank").onclick = showBank;
+$("#textNew").onclick = textQuiz;
 document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => {
   const g = b.dataset.go;
   if (g === "ai") aiQuiz();

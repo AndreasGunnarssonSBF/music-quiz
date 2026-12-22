@@ -38,6 +38,7 @@ rm -rf "$DIST/Musikquiz.app" "$DIST/Musikquiz-mac.zip"
   --osx-bundle-identifier se.musikquiz.app \
   --icon "$ICON" \
   --add-data "$ROOT/src/static:static" \
+  --add-data "$ROOT/src/quizbank:quizbank" \
   --add-binary "$WORK/bin/cloudflared:bin" \
   --paths "$ROOT/src" \
   --distpath "$DIST" --workpath "$WORK/pyi" --specpath "$WORK" \

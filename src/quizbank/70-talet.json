@@ -1,0 +1,275 @@
+{
+  "title": "Musik på 70-talet",
+  "description": "ABBA, disco, punk och progg – testa hur väl du kan decenniet med utsvängda byxor och glittriga dansgolv.",
+  "level": "Medel",
+  "rounds": [
+    {
+      "title": "ABBA, progg och svensktoppar",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "I vilken stad vann ABBA Eurovision 1974 med \"Waterloo\"?",
+          "options": [
+            "Brighton",
+            "London",
+            "Dublin",
+            "Luxemburg"
+          ],
+          "fact": "Dirigenten Sven-Olof Walldoff var utklädd till Napoleon, som en blinkning till slaget vid Waterloo."
+        },
+        {
+          "q": "Vilken av dessa var INTE medlem i ABBA?",
+          "options": [
+            "Stig Anderson",
+            "Agnetha Fältskog",
+            "Anni-Frid Lyngstad",
+            "Björn Ulvaeus"
+          ],
+          "fact": "Stig \"Stikkan\" Anderson var gruppens manager, ägde skivbolaget Polar och skrev texter till flera av de tidiga låtarna."
+        },
+        {
+          "q": "Vilken artist slog igenom 1972 med \"Jag vill ha en egen måne\"?",
+          "options": [
+            "Ted Gärdestad",
+            "Tomas Ledin",
+            "Pugh Rogefeldt",
+            "Magnus Uggla"
+          ],
+          "fact": "Texten skrev hans storebror Kenneth Gärdestad. Låten låg 14 veckor på Svensktoppen."
+        },
+        {
+          "q": "I vilken stad hade proggbandet Nationalteatern sin bas under 70-talet?",
+          "options": [
+            "Göteborg",
+            "Stockholm",
+            "Malmö",
+            "Umeå"
+          ],
+          "fact": "Gruppen började 1969 som en utbrytargrupp från Lilla teatern i Lund och har haft sin bas i Göteborg sedan 1971. Albumet \"Livet är en fest\" kom 1974."
+        },
+        {
+          "q": "Vilken svensk artist hade en stor hit i flera länder 1975 med \"Moviestar\"?",
+          "options": [
+            "Harpo",
+            "Ted Gärdestad",
+            "Magnus Uggla",
+            "Pugh Rogefeldt"
+          ],
+          "fact": "Låten blev etta i Västtyskland, Österrike och Schweiz och tog sig året därpå in på den brittiska singellistan."
+        },
+        {
+          "q": "Vilket år släpptes ABBA:s \"Dancing Queen\"?",
+          "options": [
+            "1976",
+            "1974",
+            "1978",
+            "1980"
+          ],
+          "fact": "ABBA framförde låten på den tv-sända galan kvällen före kungabröllopet mellan Carl XVI Gustaf och Silvia i juni 1976."
+        }
+      ]
+    },
+    {
+      "title": "Discofeber",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem fick en världshit 1974 med \"Kung Fu Fighting\"?",
+          "options": [
+            "Carl Douglas",
+            "Billy Ocean",
+            "Desmond Dekker",
+            "Johnny Nash"
+          ],
+          "fact": "Låten var tänkt som B-sida och spelades in på de sista tio minuterna av ett studiopass. Den blev etta i både Storbritannien och USA."
+        },
+        {
+          "q": "Vem sjöng \"You're the First, the Last, My Everything\" 1974?",
+          "options": [
+            "Barry White",
+            "Isaac Hayes",
+            "Lou Rawls",
+            "Teddy Pendergrass"
+          ],
+          "fact": "Låten blev etta i Storbritannien och tvåa i USA. Den djupa rösten gav honom smeknamnet The Walrus of Love i Storbritannien."
+        },
+        {
+          "q": "Vem låg etta i USA 1979 med discolåten \"Ring My Bell\"?",
+          "options": [
+            "Anita Ward",
+            "Gloria Gaynor",
+            "Donna Summer",
+            "Thelma Houston"
+          ],
+          "fact": "Låten blev etta i både USA och Storbritannien och förblev Anita Wards enda stora hit."
+        },
+        {
+          "q": "Vilken grupp låg etta i USA 1975 med \"Lady Marmalade\"?",
+          "options": [
+            "Labelle",
+            "The Supremes",
+            "The Three Degrees",
+            "The Ronettes"
+          ],
+          "fact": "En ny version med Christina Aguilera, Mýa, Pink och Lil' Kim till filmen Moulin Rouge! låg etta på Billboard Hot 100 i fem veckor 2001."
+        },
+        {
+          "q": "I vilket land skapades discogruppen Boney M.?",
+          "options": [
+            "Västtyskland",
+            "Nederländerna",
+            "Jamaica",
+            "Storbritannien"
+          ],
+          "fact": "Producenten Frank Farian startade det som ett studioprojekt och sjöng själv den manliga sången på skivorna."
+        },
+        {
+          "q": "Vilken gitarrist ledde discogruppen Chic och producerade senare både David Bowie och Madonna?",
+          "options": [
+            "Nile Rodgers",
+            "Prince",
+            "George Benson",
+            "Carlos Santana"
+          ],
+          "fact": "Madonna valde honom som producent för Like a Virgin (1984) efter att ha hört hans arbete på Bowies Let's Dance."
+        }
+      ]
+    },
+    {
+      "title": "Rock, punk och glitter",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vilken Queen-låt låg nio veckor i rad etta i Storbritannien 1975–76?",
+          "options": [
+            "Bohemian Rhapsody",
+            "We Will Rock You",
+            "Killer Queen",
+            "Somebody to Love"
+          ],
+          "fact": "Den blev julsingeletta 1975 och toppade listan igen 1991, då i fem veckor."
+        },
+        {
+          "q": "Under vilket artistnamn sjöng John Lydon i Sex Pistols?",
+          "options": [
+            "Johnny Rotten",
+            "Sid Vicious",
+            "Joe Strummer",
+            "Billy Idol"
+          ],
+          "fact": "Efter Sex Pistols startade han bandet Public Image Ltd 1978, nu under sitt riktiga namn John Lydon."
+        },
+        {
+          "q": "Vilket band spelade in \"Stairway to Heaven\" 1971?",
+          "options": [
+            "Led Zeppelin",
+            "Deep Purple",
+            "Black Sabbath",
+            "Pink Floyd"
+          ],
+          "fact": "Skivbolaget Atlantic ville släppa den som singel, men bandets manager Peter Grant sa nej både 1972 och 1973."
+        },
+        {
+          "q": "Vilken rockstjärnefigur skapade David Bowie 1972?",
+          "options": [
+            "Ziggy Stardust",
+            "Captain Fantastic",
+            "Rocket Man",
+            "Johnny B. Goode"
+          ],
+          "fact": "Albumet om figuren kom i juni 1972, och kompbandet hette The Spiders from Mars."
+        },
+        {
+          "q": "Vilket band släppte storsäljaren Rumours 1977?",
+          "options": [
+            "Fleetwood Mac",
+            "Eagles",
+            "The Doobie Brothers",
+            "Steely Dan"
+          ],
+          "fact": "Albumet låg 31 veckor som etta på Billboards albumlista och har sålt över 40 miljoner exemplar."
+        },
+        {
+          "q": "Från vilket land kommer hårdrocksbandet AC/DC?",
+          "options": [
+            "Australien",
+            "Storbritannien",
+            "Kanada",
+            "Nya Zeeland"
+          ],
+          "fact": "Bröderna Malcolm och Angus Young föddes i Glasgow men flyttade till Sydney som barn. Bandet bildades där 1973."
+        }
+      ]
+    },
+    {
+      "title": "Blandat från 70-talet",
+      "type": "trivia",
+      "instruction": "Svara på frågan",
+      "questions": [
+        {
+          "q": "Vem har skrivit texterna till de flesta av Elton Johns låtar?",
+          "options": [
+            "Bernie Taupin",
+            "Paul Simon",
+            "Burt Bacharach",
+            "Hal David"
+          ],
+          "fact": "Båda svarade 1967 på samma tidningsannons från ett skivbolag. Taupin skickade texter och Elton skrev melodierna."
+        },
+        {
+          "q": "Från vilket land kom Bob Marley?",
+          "options": [
+            "Jamaica",
+            "Trinidad och Tobago",
+            "Barbados",
+            "Kuba"
+          ],
+          "fact": "Catch a Fire från 1973 var Bob Marley and the Wailers första album på Island Records. Skivbolagets Chris Blackwell bearbetade inspelningarna i London."
+        },
+        {
+          "q": "Vilken artist släppte dubbelalbumet Songs in the Key of Life 1976?",
+          "options": [
+            "Stevie Wonder",
+            "Marvin Gaye",
+            "Ray Charles",
+            "Michael Jackson"
+          ],
+          "fact": "Albumet gav honom hans tredje Grammy för årets album på fyra år."
+        },
+        {
+          "q": "Vilket band gjorde The Dark Side of the Moon (1973), det första albumet som legat 1 000 veckor på Billboards albumlista?",
+          "options": [
+            "Pink Floyd",
+            "Genesis",
+            "Yes",
+            "Deep Purple"
+          ],
+          "fact": "Bara mellan mars 1973 och juli 1988 låg albumet 736 veckor på listan. Etta i USA var det däremot bara en enda vecka."
+        },
+        {
+          "q": "Vem producerade Michael Jacksons album Off the Wall (1979)?",
+          "options": [
+            "Quincy Jones",
+            "Berry Gordy",
+            "Nile Rodgers",
+            "Phil Spector"
+          ],
+          "fact": "De träffades under inspelningen av filmen The Wiz 1978. Samarbetet fortsatte med Thriller och Bad."
+        },
+        {
+          "q": "I vilken stad hölls Eurovision 1975, året efter ABBA:s seger?",
+          "options": [
+            "Stockholm",
+            "Göteborg",
+            "Malmö",
+            "Uppsala"
+          ],
+          "fact": "Nederländerna vann med \"Ding-a-dong\". Sveriges Lasse Berghagen kom åtta med \"Jennie, Jennie\"."
+        }
+      ]
+    }
+  ]
+}
