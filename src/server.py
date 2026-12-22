@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import library
 from library import Library, check, prepare
@@ -234,8 +234,10 @@ def _json(obj):
 # --- Appen ---------------------------------------------------------------------------
 
 class App:
-    def __init__(self, lib=None):
+    def __init__(self, lib=None, hub=None):
         self.lib = lib or Library()
+        self.hub = hub
+        self.code = None
         self.game = Game(self.lib)
         self.admin_port = None
         self.public_port = None
@@ -461,6 +463,12 @@ class BaseHandler(BaseHTTPRequestHandler):
         p = getattr(self, "path", "")
         if not (p.startswith("/api/state") or p.startswith("/api/host/state") or p.startswith("/static/")
                 or p.startswith("/api/admin/ping") or p.startswith("/media/") or p.startswith("/qmedia/")):
+            if self.app is not None and self.app.hub is not None and fmt == '"%s" %s %s':
+                path = unquote(p.partition("?")[0])
+                head, sep, _ = path.partition("/dela/")
+                path = head + sep + "…" if sep else path
+                path = re.sub(r"[a-z0-9._%+-]+@[a-z0-9.-]+", "…", path, flags=re.IGNORECASE)
+                args = (f"{self.command} {path} {self.request_version}", *args[1:])
             super().log_message(fmt, *args)
 
     def send(self, code, body=b"", ctype="application/json; charset=utf-8", headers=None):
@@ -686,8 +694,12 @@ class AdminHandler(BaseHandler):
         if p == "/api/admin/info":
             with a.game.cond:
                 active = a.game.quiz.id if a.game.quiz else None
-            return self.send(200, _json({"version": APP_VERSION, "quizzes": lib.summaries(), "active": active,
-                                         "folder": lib.root, "conn": a.connection()}))
+            info = {"version": APP_VERSION, "quizzes": lib.summaries(), "active": active,
+                    "folder": lib.root, "conn": a.connection()}
+            if a.hub is not None:
+                info.update(hosted=True, email=a.hub.workspace_email(a), usage=a.hub.usage(a),
+                            quota=a.hub.quota_bytes, folder="")
+            return self.send(200, _json(info))
         if p == "/api/admin/quiz":
             qid = (qs.get("id") or [""])[0]
             try:

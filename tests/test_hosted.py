@@ -1,0 +1,236 @@
+"""Snabbtest av webbläget: python tests/test_hosted.py"""
+import hashlib
+import http.client
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+from contextlib import closing, contextmanager, redirect_stderr
+from unittest.mock import patch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
+
+from hosted import Hub, HubFull, main, serve  # noqa: E402
+
+A, B, C = "anna.a@helsingborg.se", "bertil.b@helsingborg.se", "carin.c@helsingborg.se"
+QUIZ_URL, PLAY_URL = "https://quiz.example.test", "https://spela.example.test"
+fails = 0
+
+
+def check(name, ok):
+    global fails
+    print(("OK   " if ok else "FEL  ") + name)
+    fails += 0 if ok else 1
+
+
+def hub_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL, max_workspaces=2)
+    a = hub.app_for_email(A)
+    check("första besöket skapar biblioteket", a.lib.list_ids() == ["exempelquiz"])
+    check("samma adress ger samma App", hub.app_for_email(A) is a)
+    check("versaler och blanksteg spelar ingen roll", hub.app_for_email(" Anna.A@Helsingborg.se ") is a)
+    check("fel domän ger None", hub.app_for_email("anna@example.com") is None)
+    check("trasig adress ger None", all(hub.app_for_email(email) is None for email in
+                                       ("", "anna", "a@b@helsingborg.se", "../x@helsingborg.se")))
+    ws = os.path.join(root, "ws")
+    check("adressen finns inte i något mappnamn", all("anna" not in name for name in os.listdir(ws)))
+    wid = hashlib.sha256(A.encode()).hexdigest()[:20]
+    with open(os.path.join(ws, wid, "ws.json"), encoding="utf-8") as f:
+        meta = json.load(f)
+    check("biblioteket har rätt id och metadata", hub.workspace_id(a) == wid and
+          hub.workspace_email(a) == meta["email"] == A and meta["created"] <= meta["last_used"])
+    only_a = a.lib.create("Bara i A")
+    b = hub.app_for_email(B)
+    check("två adresser har olika bibliotek", only_a in a.lib.list_ids() and only_a not in b.lib.list_ids())
+    try:
+        hub.app_for_email(C)
+    except HubFull:
+        full = True
+    else:
+        full = False
+    check("taket för antal bibliotek håller", full and hub.app_for_email(A) is a and hub.app_for_email(B) is b)
+
+    a.lib.delete(only_a)
+    before_a, before_total = hub.usage(a), hub.total_usage()
+    trashed = os.path.join(a.lib.trash_dir, os.listdir(a.lib.trash_dir)[0], "media", "test.mp3")
+    with open(trashed, "wb") as f:
+        f.write(b"x" * 123)
+    check("utrymmessiffrorna cachas", hub.usage(a) == before_a and hub.total_usage() == before_total)
+    hub.invalidate_usage(a)
+    check("papperskorgen räknas in lokalt och totalt", hub.usage(a) == before_a + 123 and
+          hub.total_usage() == before_total + 123)
+    check("totalen räknar även bibliotek som inte öppnats i processen",
+          Hub(root, QUIZ_URL, PLAY_URL).total_usage() == hub.total_usage())
+
+    a.lib.create("Tas bort")
+    shutil.rmtree(os.path.join(ws, wid))
+    fresh = hub.app_for_email(A)
+    check("borttagen mapp släpper appen", fresh is not a and fresh.lib.list_ids() == ["exempelquiz"])
+    check("spärren räknar per ip och hink",
+          [hub.allow("1.1.1.1", "x", 2, 60) for _ in range(3)] == [True, True, False] and
+          hub.allow("2.2.2.2", "x", 2, 60) and hub.allow("1.1.1.1", "y", 2, 60))
+
+
+@contextmanager
+def ports(hub):
+    play, qm = serve(hub, 0, 0)
+    try:
+        yield play.server_address[1], qm.server_address[1]
+    finally:
+        for server in (play, qm):
+            server.shutdown()
+            server.server_close()
+
+
+def call(port, method, path, body=None, headers=None, conn=None):
+    c = conn or http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
+        c.request(method, path, body=data, headers=headers or {})
+        response = c.getresponse()
+        raw = response.read()
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = raw
+        return response.status, data, response.headers
+    finally:
+        if conn is None:
+            c.close()
+
+
+def qm_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a_headers = {"X-Forwarded-Email": A}
+    b_headers = {"X-Forwarded-Email": B}
+    change = {**a_headers, "X-Musikquiz": "1"}
+    info_path = "/api/admin/info"
+    with ports(hub) as (play, qm):
+        s, d, _ = call(qm, "GET", "/api/health")
+        check("hälsokoll utan identitet", s == 200 and d == {"ok": True, "app": "musikquiz", "hosted": True}
+              and not os.listdir(os.path.join(root, "ws")))
+        s, d, h = call(qm, "GET", info_path)
+        check("utan identitet nekas", s == 401 and d == {"error": "Du är inte inloggad. Ladda om sidan."}
+              and h.get("Cache-Control") == "no-store")
+        check("fel domän nekas", call(qm, "GET", info_path, headers={"X-Forwarded-Email": "anna@example.com"})[0] == 401)
+        with closing(http.client.HTTPConnection("127.0.0.1", qm, timeout=10)) as c:
+            s, d, _ = call(qm, "GET", info_path, headers=a_headers, conn=c)
+            check("info ger hosted och adress", s == 200 and d["hosted"] is True and d["email"] == A and
+                  d["folder"] == "" and d["usage"] == hub.usage(hub.app_for_email(A)) and d["quota"] == hub.quota_bytes)
+            check("identitet följer inte med till nästa anrop", call(qm, "GET", info_path, conn=c)[0] == 401)
+        s, d, _ = call(qm, "GET", info_path, headers={"X-Auth-Request-Email": B})
+        check("X-Auth-Request-Email fungerar också", s == 200 and d["email"] == B)
+        check("X-Forwarded-Email har företräde",
+              call(qm, "GET", info_path, headers={**a_headers, "X-Auth-Request-Email": B})[1]["email"] == A)
+        check("ändrande anrop utan X-Musikquiz ger 403",
+              call(qm, "POST", "/api/admin/quiz/new", {"title": "Bara i A"}, a_headers)[0] == 403 and
+              call(qm, "PUT", "/api/admin/media", b"test", a_headers)[0] == 403)
+        check("lokala vägar finns inte", all(call(qm, "POST", "/api/admin/" + route, headers=a_headers)[0] == 404
+              for route in ("quit", "lan", "tunnel/restart", "open-folder")))
+        check("andra vägar ger 404", all(call(qm, "GET", path, headers=a_headers)[0] == 404
+              for path in ("/play", "/api/state", "/api/join", "/saknas")))
+        check("spelporten har inget quizmaster-API", call(play, "GET", info_path, headers=a_headers)[0] == 404)
+
+        s, d, _ = call(qm, "POST", "/api/admin/quiz/new", {"title": "Bara i A"}, change)
+        check("A skapar sitt quiz", s == 200 and d.get("id"))
+        qid = d["id"]
+        check("B kan inte läsa A:s quiz",
+              call(qm, "GET", f"/api/admin/quiz?id={qid}", headers=a_headers)[0] == 200 and
+              call(qm, "GET", f"/api/admin/quiz?id={qid}", headers=b_headers)[0] == 404)
+        png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c"
+                            "6360000002000001e221bc330000000049454e44ae426082")
+        s, d, _ = call(qm, "PUT", f"/api/admin/media?id={qid}&name=prick.png", png,
+                       {**change, "Content-Type": "image/png"})
+        media = f"/qmedia/{qid}/prick.png"
+        check("uppladdning hamnar hos rätt ägare", s == 200 and d["name"] == "prick.png" and
+              os.path.isfile(os.path.join(hub.app_for_email(A).lib.media_dir(qid), d["name"])) and
+              call(qm, "GET", media, headers=b_headers)[0] == 404)
+        s, raw, h = call(qm, "GET", media, headers=a_headers)
+        check("media är privat", s == 200 and raw == png and "private" in h.get("Cache-Control", ""))
+        s, raw, h = call(qm, "HEAD", media, headers={**a_headers, "Range": "bytes=0-9"})
+        check("HEAD har samma identitetskontroll och privata cache", s == 206 and raw == b"" and
+              h.get("Content-Length") == "10" and "private" in h.get("Cache-Control", "") and
+              call(qm, "HEAD", media)[0] == 401)
+        started = call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, change)[0] == 200
+        active_media = "/media/blinka-lilla-stjarna.wav"
+        s, raw, h = call(qm, "GET", active_media, headers={**a_headers, "Range": "bytes=0-9"})
+        check("det aktiva quizets media är också privat", started and s == 206 and len(raw) == 10 and
+              "private" in h.get("Cache-Control", "") and call(qm, "GET", active_media, headers=b_headers)[0] == 404)
+
+        s, raw, h = call(qm, "GET", "/", headers=a_headers)
+        check("säkerhetshuvuden finns", s == 200 and b"<html" in raw.lower() and
+              h.get("Referrer-Policy") == "no-referrer" and h.get("X-Content-Type-Options") == "nosniff" and
+              h.get("X-Robots-Tag") == "noindex" and h.get("Content-Security-Policy", "").startswith("default-src 'self';"))
+
+        logs = io.StringIO()
+        with redirect_stderr(logs):
+            call(qm, "GET", info_path, headers=a_headers)
+            call(qm, "GET", "/dela/delningskod?prov=1", headers=a_headers)
+        check("adressen loggas inte", "anna.a" not in logs.getvalue() and
+              hub.workspace_id(hub.app_for_email(A))[:8] in logs.getvalue())
+        check("delningslänken maskeras i loggen",
+              "/dela/…" in logs.getvalue() and "delningskod" not in logs.getvalue())
+
+        app = hub.app_for_email(A)
+        meta_path = os.path.join(app.lib.root, "ws.json")
+
+        def metadata():
+            with open(meta_path, encoding="utf-8") as f:
+                return json.load(f)
+
+        before = metadata()
+        with patch("hosted.time.time", return_value=before["last_used"] + 3599):
+            call(qm, "GET", "/static/style.css", headers=a_headers)
+        check("last_used skrivs högst en gång per timme", metadata() == before)
+        with patch("hosted.time.time", return_value=before["last_used"] + 3600):
+            call(qm, "HEAD", "/static/style.css", headers=a_headers)
+        check("last_used uppdateras efter en timme", metadata() == {**before, "last_used": before["last_used"] + 3600})
+
+
+def full_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL, max_workspaces=1)
+    message = "Det finns inte plats för fler bibliotek just nu. Hör av dig till Andreas."
+    with ports(hub) as (_, qm):
+        call(qm, "GET", "/api/admin/info", headers={"X-Forwarded-Email": A})
+        s, d, _ = call(qm, "GET", "/api/admin/info", headers={"X-Forwarded-Email": B})
+        check("fullt ger 409", s == 409 and d == {"error": message})
+        s, raw, h = call(qm, "GET", "/", headers={"X-Forwarded-Email": B})
+        check("fullt ger en enkel sida", s == 409 and h.get("Content-Type", "").startswith("text/html") and
+              message.encode() in raw)
+
+
+def dev_tests(root):
+    env = {"MUSIKQUIZ_DEV_EMAIL": A, "MUSIKQUIZ_QUIZ_URL": QUIZ_URL,
+           "MUSIKQUIZ_PLAY_URL": PLAY_URL, "MUSIKQUIZ_DATA": root, "PORT_QM": "0", "PORT_PLAY": "0"}
+    with patch.dict(os.environ, env):
+        try:
+            with patch("hosted.Server", side_effect=AssertionError("Servern får inte öppna en port")):
+                main()
+        except SystemExit as exc:
+            check("dev-adress med https vägrar starta", "MUSIKQUIZ_DEV_EMAIL" in str(exc) and "http://" in str(exc))
+        else:
+            check("dev-adress med https vägrar starta", False)
+        with ports(Hub(root, "http://quiz.example.test", PLAY_URL)) as (_, qm):
+            s, d, _ = call(qm, "GET", "/api/admin/info")
+            check("dev-adress med http används när huvudet saknas", s == 200 and d["email"] == A)
+            check("dev-adress ersätter inte en felaktig identitet",
+                  call(qm, "GET", "/api/admin/info", headers={"X-Forwarded-Email": "x@example.com"})[0] == 401)
+
+
+tmp = tempfile.mkdtemp(prefix="musikquiz-hosted-")
+try:
+    hub_tests(os.path.join(tmp, "hub"))
+    with patch.dict(os.environ):
+        os.environ.pop("MUSIKQUIZ_DEV_EMAIL", None)
+        qm_tests(os.path.join(tmp, "qm"))
+        full_tests(os.path.join(tmp, "full"))
+        dev_tests(os.path.join(tmp, "dev"))
+finally:
+    shutil.rmtree(tmp)
+
+print("\nAllt OK" if not fails else f"\n{fails} fel")
+sys.exit(1 if fails else 0)
