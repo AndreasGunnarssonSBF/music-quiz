@@ -94,20 +94,32 @@
 const $ = (s) => document.querySelector(s);
 const view = $("#view");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BASE = (location.pathname.match(/^\/r\/[A-Za-z]{4}/) || [""])[0];
+const TOKEN_KEY = BASE ? `mq_token_${BASE.slice(3).toUpperCase()}` : "mq_token";
 let token = null;
-try { token = localStorage.getItem("mq_token"); } catch (e) {}
+try { token = localStorage.getItem(TOKEN_KEY); } catch (e) {}
 let state = null, version = 0, renderedKey = "", pollId = 0;
 
 function setToken(t) {
   token = t;
-  try { t ? localStorage.setItem("mq_token", t) : localStorage.removeItem("mq_token"); } catch (e) {}
+  try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {}
 }
 
 async function poll(myId) {
   let delay = 1000;
   while (myId === pollId) {
     try {
-      const r = await fetch(`/api/state?v=${version}&token=${encodeURIComponent(token || "")}`, { cache: "no-store" });
+      const r = await fetch(`${BASE}/api/state?v=${version}&token=${encodeURIComponent(token || "")}`, { cache: "no-store" });
+      if (BASE && r.status === 404) {
+        const d = await r.json().catch(() => ({}));
+        if (myId !== pollId) return;
+        $("#conn").classList.add("hidden");
+        $("#teamName").classList.add("hidden");
+        $("#leave").classList.add("hidden");
+        view.innerHTML = '<div class="wait card"><p class="err" role="alert"></p><p><a class="muted" href="/">Ange en ny kod</a></p></div>';
+        view.querySelector(".err").textContent = d.error || "Quizet hittades inte. Kontrollera koden.";
+        return;
+      }
       if (!r.ok) throw new Error(r.status);
       const s = await r.json();
       $("#conn").classList.add("hidden");
@@ -279,7 +291,7 @@ async function save(r, q) {
   const option = pending[q];
   if (st) { st.textContent = "sparar…"; st.dataset.err = ""; }
   try {
-    const res = await fetch("/api/answer", { method: "POST", headers: { "Content-Type": "application/json" },
+    const res = await fetch(BASE + "/api/answer", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, r, q, text: option }) });
     const d = await res.json().catch(() => ({}));
     if (pending[q] !== option) return;          // ett nyare val är på väg
@@ -317,7 +329,7 @@ function renderJoin() {
     const btn = e.target.querySelector("button");
     btn.disabled = true; $("#err").textContent = "";
     try {
-      const res = await fetch("/api/join", { method: "POST", headers: { "Content-Type": "application/json" },
+      const res = await fetch(BASE + "/api/join", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: $("#name").value, emoji }) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Något gick fel.");

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0716">
+<title>Gå med i Musikquiz</title>
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  main { max-width: 440px; margin: 0 auto; padding: 48px 16px 32px; }
+  h1 { font-size: 56px; margin: 0 0 24px; }
+  form { padding: 22px; }
+  label { display: block; font-weight: 700; }
+  .hint { margin: 6px 0 14px; }
+  input { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--panel-line);
+          background: rgba(0,0,0,.35); text-align: center; font-size: 32px; letter-spacing: .22em; text-transform: uppercase; }
+  .btn { width: 100%; margin-top: 16px; }
+  .err { color: var(--bad); margin: 8px 0 0; }
+  .err:empty { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="display grad">Musikquiz</h1>
+  <form class="card" id="joinRoom" novalidate>
+    <label for="code">Quizkod</label>
+    <p class="hint muted" id="hint">Skriv de fyra bokstäverna från quizmastern.</p>
+    <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           required aria-describedby="hint error">
+    <p class="err" id="error" role="alert"></p>
+    <button class="btn" type="submit">Gå till quizet</button>
+  </form>
+</main>
+<script>
+const code = document.querySelector("#code");
+const error = document.querySelector("#error");
+document.querySelector("#joinRoom").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = code.value.trim();
+  if (!/^[A-Za-z]{4}$/.test(value)) {
+    error.textContent = "Koden ska ha fyra bokstäver.";
+    code.setAttribute("aria-invalid", "true");
+    code.focus();
+    return;
+  }
+  location.assign("/r/" + value.toUpperCase());
+});
+code.addEventListener("input", () => {
+  error.textContent = "";
+  code.removeAttribute("aria-invalid");
+});
+</script>
+</body>
+</html>

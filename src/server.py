@@ -36,6 +36,7 @@ POLL_TIMEOUT = 25
 IDLE_QUIT = 15 * 60          # sekunder utan någon öppen värdsida innan appen stänger sig själv
 MAX_QUIZ_JSON = 5 * 1024 * 1024
 MAX_UPLOAD = 4 * 1024 * 1024 * 1024
+ROOM_NOT_FOUND = "Quizet hittades inte. Kontrollera koden."
 
 mimetypes.add_type("audio/mp4", ".m4a")
 mimetypes.add_type("video/mp4", ".mp4")
@@ -266,11 +267,17 @@ class App:
         return f"http://{ip}:{self.lan_port}/" if ip else ""
 
     def join_url(self):
+        if self.hub is not None:
+            code = self.code
+            return f"{self.hub.play_url}/r/{code}" if code else ""
         if self.tunnel and self.tunnel.status == "ready":
             return self.tunnel.url + "/"
         return self.lan_url()
 
     def connection(self):
+        if self.hub is not None:
+            return {"tunnel": {"status": "ready", "url": self.hub.play_url, "error": ""},
+                    "lan": False, "lanUrl": "", "joinUrl": self.join_url(), "hosted": True, "code": self.code}
         t = self.tunnel.info() if self.tunnel else {"status": "off", "url": "", "error": ""}
         return {"tunnel": t, "lan": bool(self.lan_server), "lanUrl": self.lan_url(), "joinUrl": self.join_url()}
 
@@ -560,6 +567,9 @@ class BaseHandler(BaseHTTPRequestHandler):
         self.err(code, msg)
         return True
 
+    def player_room_ok(self):
+        return True
+
     def player_get(self, p, qs):
         if p == "/api/health":
             return self.sent(200, _json({"ok": True, "app": "musikquiz"}))
@@ -567,8 +577,14 @@ class BaseHandler(BaseHTTPRequestHandler):
             since = int((qs.get("v") or ["0"])[0] or 0)
             token = (qs.get("token") or [""])[0]
             g = self.app.game
-            g.wait(since)
+            if self.app.hub is None:
+                g.wait(since)
             with g.cond:
+                if self.app.hub is not None:
+                    if since == g.version and self.player_room_ok():
+                        g.wait(since)
+                    if not self.player_room_ok():
+                        return self.erred(404, ROOM_NOT_FOUND)
                 tid, _ = g.team_by_token(token) if g.quiz else (None, None)
                 view = self.app.player_view(tid if tid else ("?" if token else None))
             return self.sent(200, _json(view))
@@ -586,6 +602,8 @@ class BaseHandler(BaseHTTPRequestHandler):
             if len(name) < 2:
                 return self.erred(400, "Skriv ett lagnamn (minst 2 tecken).")
             with g.cond:
+                if self.app.hub is not None and not self.player_room_ok():
+                    return self.erred(404, ROOM_NOT_FOUND)
                 if not g.quiz:
                     return self.erred(409, "Inget quiz pågår just nu.")
                 if any(t["name"].lower() == name.lower() for t in g.teams.values()):
@@ -604,6 +622,8 @@ class BaseHandler(BaseHTTPRequestHandler):
             return self.erred(400, "Ogiltig fråga.")
         text = re.sub(r"\s+", " ", str(d.get("text", ""))).strip()[:120]
         with g.cond:
+            if self.app.hub is not None and not self.player_room_ok():
+                return self.erred(404, ROOM_NOT_FOUND)
             if not g.quiz:
                 return self.erred(409, "Inget quiz pågår just nu.")
             tid, _ = g.team_by_token(str(d.get("token", "")))
@@ -694,8 +714,9 @@ class AdminHandler(BaseHandler):
         if p == "/api/admin/info":
             with a.game.cond:
                 active = a.game.quiz.id if a.game.quiz else None
+                conn = a.connection() if a.hub is not None else None
             info = {"version": APP_VERSION, "quizzes": lib.summaries(), "active": active,
-                    "folder": lib.root, "conn": a.connection()}
+                    "folder": lib.root, "conn": conn if conn is not None else a.connection()}
             if a.hub is not None:
                 info.update(hosted=True, email=a.hub.workspace_email(a), usage=a.hub.usage(a),
                             quota=a.hub.quota_bytes, folder="")
@@ -836,8 +857,13 @@ class AdminHandler(BaseHandler):
                 qid = str(d.get("id"))
                 with g.cond:
                     if g.quiz and g.quiz.id == qid:
+                        if a.hub is not None:
+                            a.hub.stop_room(a)
                         g.deactivate()
-                lib.delete(qid)
+                    if a.hub is not None:
+                        lib.delete(qid)
+                if a.hub is None:
+                    lib.delete(qid)
                 return self.send(200, b'{"ok":true}')
             if p == "/api/admin/start":
                 qid = str(d.get("id"))
@@ -847,10 +873,16 @@ class AdminHandler(BaseHandler):
                     return self.send(409, _json({"error": "Quizet är inte klart.", "problems": probs}))
                 active = ActiveQuiz(qid, quiz, lib.media_dir(qid))
                 with g.cond:
+                    if a.hub is not None:
+                        lib.path(qid)
                     g.activate(active, bool(d.get("resume")))
+                    if a.hub is not None:
+                        a.hub.start_room(a)
                 return self.send(200, b'{"ok":true}')
             if p == "/api/admin/stop":
                 with g.cond:
+                    if a.hub is not None:
+                        a.hub.stop_room(a)
                     g.deactivate()
                 return self.send(200, b'{"ok":true}')
             if p == "/api/admin/lan":

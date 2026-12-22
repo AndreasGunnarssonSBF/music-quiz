@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
 
+import hosted  # noqa: E402
 from hosted import Hub, HubFull, main, serve  # noqa: E402
 
 A, B, C = "anna.a@helsingborg.se", "bertil.b@helsingborg.se", "carin.c@helsingborg.se"
@@ -203,6 +204,128 @@ def full_tests(root):
               message.encode() in raw)
 
 
+def play_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a_headers = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    b_headers = {"X-Forwarded-Email": B, "X-Musikquiz": "1"}
+    missing = {"error": "Quizet hittades inte. Kontrollera koden."}
+    with ports(hub) as (play, qm):
+        s, d, _ = call(play, "GET", "/api/health")
+        check("spelportens hälsokoll", s == 200 and d == {"ok": True})
+        s, raw, _ = call(play, "GET", "/robots.txt")
+        check("spelportens robots.txt", s == 200 and raw.splitlines() == [b"User-agent: *", b"Disallow: /"])
+        s, raw, h = call(play, "GET", "/")
+        check("startsidan har kodfält", s == 200 and b"<input" in raw and b"/r/" in raw)
+        check("spelporten har samma säkerhetshuvuden", s == 200 and all(
+              h.get(name) == value for name, value in {
+                  "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+                  "X-Robots-Tag": "noindex", "Content-Security-Policy": hosted.CSP,
+              }.items()))
+        s, _, h = call(play, "GET", "/static/style.css")
+        check("spelporten ger bara publik statisk kod", s == 200 and h.get("Cache-Control") == "no-store" and
+              call(play, "GET", "/static/host.html")[0] == 404 and
+              call(play, "GET", "/static/play.html")[0] == 404)
+
+        conn = call(qm, "GET", "/api/admin/info", headers=a_headers)[1]["conn"]
+        check("utan aktivt rum är anslutningslänken tom", conn.get("hosted") is True and
+              conn.get("code") is None and conn["joinUrl"] == "")
+        started = call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, a_headers)[0]
+        conn = call(qm, "GET", "/api/admin/info", headers=a_headers)[1]["conn"]
+        code = conn.get("code") or ""
+        check("start ger kod", started == 200 and len(code) == 4 and
+              all(c in getattr(hosted, "CODE_ALPHABET", "") for c in code))
+        check("joinUrl pekar på spelsidan", conn == {
+              "tunnel": {"status": "ready", "url": PLAY_URL, "error": ""}, "lan": False,
+              "lanUrl": "", "joinUrl": PLAY_URL + "/r/" + code, "hosted": True, "code": code,
+        })
+        a = hub.app_for_email(A)
+        room_a = os.path.join(a.lib.state_dir, "room.json")
+        room = {}
+        if os.path.isfile(room_a):
+            with open(room_a, encoding="utf-8") as f:
+                room = json.load(f)
+        check("start sparar kod, quiz och starttid", set(room) == {"code", "quiz", "started"} and
+              room["code"] == code and room["quiz"] == "exempelquiz" and isinstance(room["started"], (int, float)))
+        room_url = "/r/" + (code or "BCDF")
+        s, raw, h = call(play, "GET", room_url)
+        check("mobilsidan visas på rumslänken", s == 200 and b"<html" in raw and h.get("Cache-Control") == "no-store")
+        s, d, _ = call(play, "POST", room_url.lower() + "/api/join", {"name": "Lag Alfa"})
+        token = d.get("token", "")
+        check("lag går med via koden", s == 200 and bool(token))
+        s, d, _ = call(play, "GET", room_url.lower() + "/api/state?token=" + token)
+        check("koden tål gemener", s == 200 and (d.get("team") or {}).get("name") == "Lag Alfa")
+
+        unknown = "/r/ZZZZ/api/state" if code != "ZZZZ" else "/r/WWWW/api/state"
+        ip = {"CF-Connecting-IP": "192.0.2.1"}
+        s, d, _ = call(play, "GET", unknown, headers=ip)
+        check("okänd kod ger 404", s == 404 and d == missing)
+        statuses = [call(play, "GET", unknown, headers=ip)[0] for _ in range(60)]
+        check("den 61:a okända koden ger 429", statuses == [404] * 59 + [429])
+        check("spärren gäller bara okända koder från samma IP",
+              call(play, "GET", unknown, headers={"CF-Connecting-IP": "192.0.2.2"})[0] == 404 and
+              call(play, "GET", room_url + "/api/state", headers=ip)[0] == 200)
+        statuses = [call(play, "GET", unknown)[0] for _ in range(61)]
+        check("utan Cloudflare-huvud räknas anslutningens IP", statuses == [404] * 60 + [429])
+
+        call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, b_headers)
+        b_code = call(qm, "GET", "/api/admin/info", headers=b_headers)[1]["conn"].get("code") or ""
+        check("två quiz får olika kod", bool(code and b_code) and code != b_code)
+        b_url = "/r/" + (b_code or "GHJK")
+        s, _, _ = call(play, "POST", b_url + "/api/join", {"name": "Lag Beta"})
+        a_view = call(qm, "GET", "/api/host/state", headers=a_headers)[1]
+        b_view = call(qm, "GET", "/api/host/state", headers=b_headers)[1]
+        other_status, other_view, _ = call(play, "GET", b_url + "/api/state?token=" + token)
+        check("två quiz samtidigt blandas inte", s == 200 and
+              [t["name"] for t in a_view["teams"]] == ["Lag Alfa"] and
+              [t["name"] for t in b_view["teams"]] == ["Lag Beta"] and
+              other_status == 200 and not other_view.get("team"))
+        check("quizmasterporten har inga spelvägar för andras quiz",
+              call(qm, "POST", b_url + "/api/join", {"name": "Lag Gamma"}, a_headers)[0] == 404)
+        for method, path in (
+            ("GET", "/api/admin/info"), ("GET", room_url + "/api/admin/info"),
+            ("GET", room_url + "/api/host/state"), ("GET", "/media/blinka-lilla-stjarna.wav"),
+            ("GET", room_url + "/media/blinka-lilla-stjarna.wav"), ("GET", room_url + "/edit"),
+            ("GET", room_url + "/host"), ("POST", room_url + "/api/host/action"),
+            ("POST", room_url + "/api/admin/stop"), ("PUT", room_url + "/api/admin/media"),
+            ("GET", "/api/state"), ("GET", room_url + "/api/health"),
+        ):
+            check(f"spelporten nekar {method} {path}", call(play, method, path, headers=a_headers)[0] == 404)
+
+        call(qm, "POST", "/api/host/action", {"action": "goto", "step": 5}, a_headers)
+        question = call(qm, "GET", "/api/host/state", headers=a_headers)[1]["question"]
+        answer = question["correctOption"]
+        s, _, _ = call(play, "POST", room_url + "/api/answer", {"token": token, "r": 0, "q": 0, "text": answer})
+        check("lag kan svara via koden", s == 200)
+        call(qm, "POST", "/api/host/action", {"action": "goto", "step": 11}, a_headers)
+        before = call(play, "GET", room_url + "/api/state?token=" + token)[1]
+        s, _, _ = call(qm, "POST", "/api/admin/stop", headers=b_headers)
+        check("stopp frigör koden och tar bort rumsfilen", s == 200 and
+              call(play, "GET", b_url + "/api/state", headers={"CF-Connecting-IP": "192.0.2.3"})[0] == 404 and
+              not os.path.exists(os.path.join(hub.app_for_email(B).lib.state_dir, "room.json")))
+
+    restarted = Hub(root, QUIZ_URL, PLAY_URL)
+    restore = getattr(restarted, "restore_active", lambda: None)
+    check("omstart återställer bara det aktiva rummet", restore() == 1)
+    with ports(restarted) as (play, qm):
+        s, d, _ = call(play, "GET", f"{room_url}/api/state?token={token}&v={before.get('v', 0)}")
+        check("omstart behåller kod och lag", s == 200 and (d.get("team") or {}).get("name") == "Lag Alfa")
+        check("omstart behåller spelsteget och svaret", before.get("kind") == "answer" and
+              d.get("kind") == before["kind"] and d["questions"] == before["questions"] and
+              d["questions"][0]["answer"] == answer and d["questions"][0].get("correct") is True)
+        call(qm, "POST", "/api/host/action", {"action": "goto", "step": 14}, a_headers)
+        s, d, _ = call(play, "GET", room_url + "/api/state?token=" + token)
+        check("återställt lag får sin poäng i ställningen", s == 200 and (d.get("me") or {}).get("total") == 1)
+        if room:
+            with open(room_a, "w", encoding="utf-8") as f:
+                json.dump({**room, "started": room["started"] - 13 * 3600}, f)
+        check("gammalt rum återställs inte", getattr(Hub(root, QUIZ_URL, PLAY_URL),
+              "restore_active", lambda: None)() == 0)
+        code_ip = {"CF-Connecting-IP": "192.0.2.4"}
+        s, _, _ = call(qm, "POST", "/api/admin/quiz/delete", {"id": "exempelquiz"}, a_headers)
+        check("radering av aktivt quiz frigör koden och tar bort rumsfilen", s == 200 and
+              call(play, "GET", room_url + "/api/state", headers=code_ip)[0] == 404 and not os.path.exists(room_a))
+
+
 def dev_tests(root):
     env = {"MUSIKQUIZ_DEV_EMAIL": A, "MUSIKQUIZ_QUIZ_URL": QUIZ_URL,
            "MUSIKQUIZ_PLAY_URL": PLAY_URL, "MUSIKQUIZ_DATA": root, "PORT_QM": "0", "PORT_PLAY": "0"}
@@ -221,6 +344,35 @@ def dev_tests(root):
                   call(qm, "GET", "/api/admin/info", headers={"X-Forwarded-Email": "x@example.com"})[0] == 401)
 
 
+def bind_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    with patch("hosted.Server") as server, patch("hosted.threading.Thread"):
+        serve(hub, 0, 0)
+        check("serve binder båda portarna till loopback som förval",
+              [call.args[0] for call in server.call_args_list] == [("127.0.0.1", 0)] * 2)
+        server.reset_mock()
+        try:
+            serve(hub, 8080, 8081, host="0.0.0.0")
+        except TypeError:
+            pass
+        check("serve använder vald adress för båda portarna",
+              [call.args[0] for call in server.call_args_list] == [("0.0.0.0", 8080), ("0.0.0.0", 8081)])
+
+    env = {"MUSIKQUIZ_QUIZ_URL": QUIZ_URL, "MUSIKQUIZ_PLAY_URL": PLAY_URL, "MUSIKQUIZ_DATA": root,
+           "PORT_PLAY": "8080", "PORT_QM": "8081"}
+    with patch.dict(os.environ, env), patch("hosted.Hub", return_value=hub), patch("hosted.threading.Event"):
+        os.environ.pop("MUSIKQUIZ_BIND", None)
+        for expected in ("0.0.0.0", "127.0.0.1"):
+            with patch.object(hub, "restore_active") as restore, patch("hosted.serve") as start_servers:
+                start_servers.side_effect = lambda *args, **kwargs: check(
+                    "main återställer rum innan portarna öppnas", restore.called) or ()
+                main()
+                args, kwargs = start_servers.call_args
+                check(f"main skickar bindningsadressen {expected}",
+                      args[:3] == (hub, 8080, 8081) and (args[3:] == (expected,) or kwargs.get("host") == expected))
+            os.environ["MUSIKQUIZ_BIND"] = "127.0.0.1"
+
+
 tmp = tempfile.mkdtemp(prefix="musikquiz-hosted-")
 try:
     hub_tests(os.path.join(tmp, "hub"))
@@ -229,6 +381,8 @@ try:
         qm_tests(os.path.join(tmp, "qm"))
         full_tests(os.path.join(tmp, "full"))
         dev_tests(os.path.join(tmp, "dev"))
+        play_tests(os.path.join(tmp, "play"))
+        bind_tests(os.path.join(tmp, "bind"))
 finally:
     shutil.rmtree(tmp)
 

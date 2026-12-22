@@ -3,17 +3,20 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import stat
 import threading
 import time
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 from library import Library, write_json
-from server import AdminHandler, App, BaseHandler, Server
+from server import ActiveQuiz, AdminHandler, App, PUBLIC_STATIC, PublicHandler, ROOM_NOT_FOUND, Server
 
 NOT_LOGGED_IN = "Du är inte inloggad. Ladda om sidan."
 WORKSPACES_FULL = "Det finns inte plats för fler bibliotek just nu. Hör av dig till Andreas."
 EMAIL_HEADERS = ("X-Forwarded-Email", "X-Auth-Request-Email")
+CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
+ROOM_MAX_AGE = 12 * 3600
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; "
        "base-uri 'none'; form-action 'self'")
@@ -36,6 +39,15 @@ def _disk_usage(root):
     return total
 
 
+def _read_room(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 class Hub:
     def __init__(self, root: str, quiz_url: str, play_url: str,
                  domains: tuple[str, ...] = ("helsingborg.se",),
@@ -52,6 +64,7 @@ class Hub:
         os.makedirs(self.ws_root, exist_ok=True)
         self._lock = threading.Lock()
         self._apps = {}
+        self._codes = {}
         self._usage = {}
         self._total_usage = None
         self._limits = {}
@@ -65,7 +78,9 @@ class Hub:
         path = os.path.join(folder, "ws.json")
         with self._lock:
             if not os.path.isdir(folder):
-                self._apps.pop(wid, None)
+                old_app = self._apps.pop(wid, None)
+                if old_app is not None:
+                    self._release_code(old_app)
                 self._usage.pop(wid, None)
                 self._total_usage = None
                 with os.scandir(self.ws_root) as entries:
@@ -89,6 +104,89 @@ class Hub:
                 write_json(path, meta)
                 app._workspace = meta
             return app
+
+    def assign_code(self, app, prefer: str | None = None) -> str:
+        with self._lock:
+            code = (prefer or "").upper()
+            if (len(code) != 4 or any(c not in CODE_ALPHABET for c in code) or
+                    (code in self._codes and self._codes[code] is not app)):
+                code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(4))
+                while code in self._codes:
+                    code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(4))
+            self._release_code(app)
+            self._codes[code] = app
+            app.code = code
+            return code
+
+    def _release_code(self, app) -> None:
+        if app.code is not None:
+            self._codes.pop(app.code, None)
+            app.code = None
+
+    def release_code(self, app) -> None:
+        with self._lock:
+            self._release_code(app)
+
+    def app_for_code(self, code: str) -> App | None:
+        with self._lock:
+            return self._codes.get(code.upper())
+
+    def start_room(self, app) -> None:
+        path = os.path.join(app.lib.state_dir, "room.json")
+        previous = _read_room(path)
+        qid = app.game.quiz.id
+        prefer = previous.get("code") if previous.get("quiz") == qid else None
+        code = self.assign_code(app, prefer if isinstance(prefer, str) else None)
+        try:
+            write_json(path, {"code": code, "quiz": qid, "started": time.time()})
+        except OSError:
+            self.release_code(app)
+            app.game.deactivate()
+            raise
+
+    def stop_room(self, app) -> None:
+        try:
+            os.remove(os.path.join(app.lib.state_dir, "room.json"))
+        except FileNotFoundError:
+            pass
+        self.release_code(app)
+
+    def restore_active(self) -> int:
+        count = 0
+        now = time.time()
+        for wid in os.listdir(self.ws_root):
+            folder = os.path.join(self.ws_root, wid)
+            path = os.path.join(folder, ".state", "room.json")
+            room = _read_room(path)
+            qid, code, started = room.get("quiz"), room.get("code"), room.get("started")
+            if (not isinstance(qid, str) or not isinstance(code, str) or
+                    not isinstance(started, (int, float)) or not 0 <= now - started < ROOM_MAX_AGE):
+                continue
+            try:
+                with open(os.path.join(folder, "ws.json"), encoding="utf-8") as f:
+                    email = json.load(f)["email"]
+                if not isinstance(email, str) or hashlib.sha256(email.encode()).hexdigest()[:20] != wid:
+                    continue
+                app = self.app_for_email(email)
+                if app is None:
+                    continue
+                with app.game.cond:
+                    if app.game.quiz is not None:
+                        continue
+                    quiz = ActiveQuiz(qid, app.lib.load(qid), app.lib.media_dir(qid))
+                    app.game.activate(quiz, resume=True)
+                    assigned = self.assign_code(app, code)
+                    if assigned != code:
+                        try:
+                            write_json(path, {**room, "code": assigned})
+                        except OSError:
+                            self.release_code(app)
+                            app.game.deactivate()
+                            raise
+                    count += 1
+            except (KeyError, OSError, TypeError, ValueError):
+                continue
+        return count
 
     def workspace_id(self, app) -> str:
         return os.path.basename(app.lib.root)
@@ -134,7 +232,28 @@ class Hub:
             return True
 
 
-class QuizmasterHandler(AdminHandler):
+class _HostedResponses:
+    def send_header(self, keyword, value):
+        if keyword.lower() != "x-content-type-options":
+            super().send_header(keyword, value)
+
+    def end_headers(self):
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Robots-Tag", "noindex")
+        self.send_header("Content-Security-Policy", CSP)
+        super().end_headers()
+
+    def send_error(self, code, message=None, explain=None):
+        if code == 501:
+            return self.err(404, "Hittades inte.")
+        return self.err(code, "Ogiltig förfrågan.")
+
+    def file(self, full, root, cache="no-store", download_name=None):
+        return super().file(full, root, cache=cache, download_name=download_name)
+
+
+class QuizmasterHandler(_HostedResponses, AdminHandler):
     """Quizmasterporten litar på identiteten från SSO-grinden."""
 
     def handle_one_request(self):
@@ -196,22 +315,6 @@ class QuizmasterHandler(AdminHandler):
         if self._resolve():
             super().do_PUT()
 
-    def send_header(self, keyword, value):
-        if keyword.lower() != "x-content-type-options":
-            super().send_header(keyword, value)
-
-    def end_headers(self):
-        self.send_header("Referrer-Policy", "no-referrer")
-        super().send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Robots-Tag", "noindex")
-        self.send_header("Content-Security-Policy", CSP)
-        super().end_headers()
-
-    def send_error(self, code, message=None, explain=None):
-        if code == 501:
-            return self.err(404, "Hittades inte.")
-        return self.err(code, "Ogiltig förfrågan.")
-
     def file(self, full, root, cache="no-cache", download_name=None):
         cache = "private" if urlparse(self.path).path.startswith(("/media/", "/qmedia/")) else "no-store"
         return super().file(full, root, cache=cache, download_name=download_name)
@@ -224,13 +327,61 @@ class QuizmasterHandler(AdminHandler):
             super().log_message(fmt, *args)
 
 
-class _PendingPlayHandler(BaseHandler):
-    """Spelportens vägar kommer i nästa uppgift."""
+class PlayHandler(_HostedResponses, PublicHandler):
+    """Spelporten hittar quiz via rumskoden och läser ingen identitet."""
+
+    @property
+    def app(self):
+        return self._app
+
+    def client_ip(self) -> str:
+        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
+
+    def player_room_ok(self) -> bool:
+        return self.app.code == self._code
+
+    def _room(self, url, routes):
+        match = re.fullmatch(r"/r/([A-Za-z]{4})(/.*)?", url.path)
+        if match is None or (match[2] or "") not in routes:
+            self.err(404, "Hittades inte.")
+            return None
+        code = match[1].upper()
+        hub = self.server.hub
+        app = hub.app_for_code(code)
+        if app is None:
+            if hub.allow(self.client_ip(), "okänd kod", 60, 60):
+                self.err(404, ROOM_NOT_FOUND)
+            else:
+                self.err(429, "För många försök. Vänta en minut och försök igen.")
+            return None
+        self._app, self._code = app, code
+        self.path = self.path[7:] or "/"
+        return match[2] or "/"
 
     def do_GET(self):
+        url = urlsplit(self.path)
+        p = url.path
+        if p == "/api/health":
+            return self.send(200, b'{"ok": true}')
+        if p == "/robots.txt":
+            return self.send(200, b"User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8")
+        if p == "/":
+            return self.static("start.html")
+        if p.startswith("/static/") and p[8:] in PUBLIC_STATIC:
+            return self.static(p[8:])
+        route = self._room(url, ("", "/api/state"))
+        if route == "/":
+            return self.static("play.html")
+        if route == "/api/state":
+            return self.player_get(route, parse_qs(url.query))
+
+    def do_HEAD(self):
         self.err(404, "Hittades inte.")
 
-    do_HEAD = do_POST = do_PUT = do_GET
+    def do_POST(self):
+        route = self._room(urlsplit(self.path), ("/api/join", "/api/answer"))
+        if route is not None:
+            return self.player_post(route)
 
     def log_message(self, fmt, *args):
         pass
@@ -243,15 +394,16 @@ def _dev_email(quiz_url):
     return email
 
 
-def serve(hub: Hub, play_port: int, qm_port: int) -> tuple[Server, Server]:
+def serve(hub: Hub, play_port: int, qm_port: int, host: str = "127.0.0.1") -> tuple[Server, Server]:
     dev_email = _dev_email(hub.quiz_url)
-    play = Server(("127.0.0.1", play_port), _PendingPlayHandler, None)
+    play = Server((host, play_port), PlayHandler, None)
     try:
-        qm = Server(("127.0.0.1", qm_port), QuizmasterHandler, None)
+        qm = Server((host, qm_port), QuizmasterHandler, None)
     except OSError:
         play.server_close()
         raise
-    qm.hub, qm.dev_email = hub, dev_email
+    play.hub = qm.hub = hub
+    qm.dev_email = dev_email
     for srv in (play, qm):
         threading.Thread(target=srv.serve_forever, daemon=True).start()
     return play, qm
@@ -274,7 +426,8 @@ def main() -> None:
     domains = tuple(os.environ.get("MUSIKQUIZ_DOMAINS", "helsingborg.se").split(","))
     hub = Hub(os.environ.get("MUSIKQUIZ_DATA", "/data"), quiz_url, play_url, domains=domains,
               quota_bytes=quota_bytes, max_workspaces=max_workspaces, total_bytes=total_bytes)
-    servers = serve(hub, play_port, qm_port)
+    hub.restore_active()
+    servers = serve(hub, play_port, qm_port, host=os.environ.get("MUSIKQUIZ_BIND", "0.0.0.0"))
     try:
         threading.Event().wait()
     except KeyboardInterrupt:
