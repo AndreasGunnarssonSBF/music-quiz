@@ -57,7 +57,7 @@ docker exec sbf-musikquiz2 python src/hosted.py admin delete <id eller adress> -
 - `delete`: tar bort biblioteket och dess delningar. Kräver `--yes`. Går inte att ångra, och media finns inte i backupen.
 - `<id>` får vara de första 8 tecknen om de är entydiga.
 
-Taken: 2 GB per bibliotek, högst 40 bibliotek, högst 100 GB sammanlagt. De ändras med `MUSIKQUIZ_QUOTA_GB`,
+Taken: 2 GB per bibliotek, högst 300 bibliotek (`MUSIKQUIZ_MAX_WS`, höjt från 40 den 2026-12-22), högst 100 GB sammanlagt. De ändras med `MUSIKQUIZ_QUOTA_GB`,
 `MUSIKQUIZ_MAX_WS` och `MUSIKQUIZ_TOTAL_GB` under `environment` i `deploy/docker-compose.yml`.
 
 ## Stadens AI

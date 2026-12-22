@@ -27,7 +27,7 @@ Skrivbordsappen finns kvar som reserv för den som vill köra utan internet.
   Redigeraren behåller det som inte hunnit sparas.
 - **Import i delar:** stora quizfiler skickas i bitar om 32 MB, med förlopp och ett nytt försök per bit. Det gäller också i appen.
 - **Papperskorgen:** ett borttaget quiz finns kvar i sju dagar.
-- **Gränser i webbversionen:** 95 MB per fil, 2 GB per bibliotek och 40 bibliotek. Biblioteket visar hur mycket som är använt.
+- **Gränser i webbversionen:** 95 MB per fil, 2 GB per bibliotek och 300 bibliotek (100 GB sammanlagt). Biblioteket visar hur mycket som är använt.
 - **📚 Färdiga quiz:** 20 färdiga quiz med 24 textfrågor var, till exempel Melodifestivalen, ABBA, 60- till 90-talet, rock, julmusik
   och Eurovision. De läggs till i biblioteket med ett klick och går att ändra där. Varje fråga är skriven och kontrollerad mot
   Wikipedia av en agent och sedan kontrollerad igen av en annan. 134 av 480 frågor rättades i den andra kontrollen, och dubbletter mellan
