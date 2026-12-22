@@ -86,6 +86,7 @@
     <button class="btn ghost sm" id="import" title="Öppna en .musikquiz.zip som någon delat med dig">Importera…</button>
     <input type="file" id="importFile" accept=".zip,application/zip" class="hidden">
   </div>
+  <p class="hint hidden" id="importProgress" role="status"></p>
   <div class="grid" id="list"></div>
 
   <div class="foot">
@@ -260,7 +261,10 @@ async function more(q) {
     if (v === "folder") await api("/api/admin/open-folder", { id: q.id });
     if (v === "dup") { await api("/api/admin/quiz/duplicate", { id: q.id }); toast("Kopian är skapad."); load(); }
     if (v === "del") {
-      const ok = await dialog(`Ta bort ”${q.title}”?`, "<p>Quizet flyttas till mappen <b>Papperskorg</b> i Musikquiz-mappen, så det går att få tillbaka.</p>", [["Avbryt", false, "ghost"], ["Ta bort", true, "danger"]]);
+      const message = INFO.hosted
+        ? "<p>Quizet tas bort. Det går att få tillbaka i sju dagar, hör av dig till Andreas.</p>"
+        : "<p>Quizet flyttas till mappen <b>Papperskorg</b> i Musikquiz-mappen, så det går att få tillbaka.</p>";
+      const ok = await dialog(`Ta bort ”${q.title}”?`, message, [["Avbryt", false, "ghost"], ["Ta bort", true, "danger"]]);
       if (ok) { await api("/api/admin/quiz/delete", { id: q.id }); toast("Quizet är borttaget."); load(); }
     }
   } catch (e) { toast(e.message, true); }
@@ -322,13 +326,39 @@ $("#welcomeClose").onclick = () => { store.set("mq_welcome_done", "1"); $("#welc
 $("#import").onclick = () => $("#importFile").click();
 $("#importFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); };
 async function importFile(f) {
-  toast(`Importerar ${f.name}…`);
+  const button = $("#import"), progress = $("#importProgress");
+  if (button.disabled) return;
+  if (!f.size) { toast("Filen är tom.", true); return; }
+  button.disabled = true;
+  progress.classList.remove("hidden");
   try {
-    const r = await fetch("/api/admin/import?name=" + encodeURIComponent(f.name), { method: "PUT", headers: { "X-Musikquiz": "1" }, body: f });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Importen misslyckades.");
+    const chunkSize = 32 * 1024 * 1024;
+    const parts = Math.ceil(f.size / chunkSize);
+    const upload = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, "0")).join("");
+    for (let part = 0; part < parts; part++) {
+      const start = part * chunkSize;
+      const body = f.slice(start, start + chunkSize);
+      const url = "/api/admin/import?" + new URLSearchParams({ name: f.name, upload, part, parts });
+      const status = `Importerar ${f.name} (${Math.floor(100 * start / f.size)} %, del ${part + 1} av ${parts})`;
+      let firstError;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        progress.textContent = status + (attempt ? " – försöker igen…" : "…");
+        try {
+          const r = await fetch(url, { method: "PUT", headers: { "X-Musikquiz": "1" }, body });
+          const d = await r.json().catch(() => ({}));
+          const received = part + 1 === parts ? !!d.id : d.nextPart === part + 1;
+          if (received && (r.ok || (attempt && r.status === 409 && d.nextPart === part + 1))) break;
+          throw new Error((r.status === 409 && firstError) || d.error || "Importen misslyckades.");
+        } catch (e) {
+          const message = e instanceof TypeError ? "Anslutningen till Musikquiz bröts under importen." : e.message;
+          if (attempt) throw new Error(message);
+          firstError = message;
+        }
+      }
+    }
     toast("Quizet är importerat."); load();
   } catch (e) { toast(e.message, true); }
+  finally { button.disabled = false; progress.classList.add("hidden"); }
 }
 document.addEventListener("dragover", (e) => { e.preventDefault(); $("#app").classList.add("drop"); });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("#app").classList.remove("drop"); });

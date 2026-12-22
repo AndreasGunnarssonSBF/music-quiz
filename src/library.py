@@ -21,6 +21,11 @@ ROUND_TYPES = ("trivia", "image", "video")
 MAX_OPTIONS = 4
 
 
+class ImportTooLarge(ValueError):
+    def __init__(self):
+        super().__init__("Quizfilen är för stor för biblioteket.")
+
+
 def home_dir():
     base = os.environ.get("MUSIKQUIZ_HOME") or os.path.join(os.path.expanduser("~"), "Musikquiz")
     os.makedirs(base, exist_ok=True)
@@ -37,11 +42,15 @@ class Library:
         for d in (self.quiz_dir, self.state_dir, self.tmp_dir):
             os.makedirs(d, exist_ok=True)
         # Gamla halvfärdiga uppladdningar
-        for f in os.listdir(self.tmp_dir):
-            try:
-                os.remove(os.path.join(self.tmp_dir, f))
-            except OSError:
-                pass
+        with os.scandir(self.tmp_dir) as entries:
+            for entry in entries:
+                try:
+                    if entry.name.startswith("import-") and entry.is_dir(follow_symlinks=False):
+                        shutil.rmtree(entry.path)
+                    else:
+                        os.remove(entry.path)
+                except OSError:
+                    pass
         if not self.list_ids():
             self.create_example()
 
@@ -148,6 +157,18 @@ class Library:
             os.remove(self.state_file(qid))
         except OSError:
             pass
+        return dst
+
+    def purge_trash(self, days: int) -> int:
+        cutoff = time.time() - days * 86400
+        removed = 0
+        if os.path.isdir(self.trash_dir):
+            with os.scandir(self.trash_dir) as entries:
+                for entry in entries:
+                    if entry.is_dir(follow_symlinks=False) and entry.stat().st_mtime < cutoff:
+                        shutil.rmtree(entry.path)
+                        removed += 1
+        return removed
 
     # --- Media ------------------------------------------------------------------
     def media_name(self, qid, filename):
@@ -195,13 +216,15 @@ class Library:
         name = re.sub(r'[\\/:*?"<>|]+', "", name)[:80] or qid
         return tmp, f"{name}.musikquiz.zip"
 
-    def import_zip(self, zip_path):
+    def import_zip(self, zip_path, max_bytes=None):
         """Packar upp en quizfil (zip med quiz.json och media/) som ett nytt quiz. Returnerar id."""
         try:
             z = zipfile.ZipFile(zip_path)
         except zipfile.BadZipFile:
             raise ValueError("Filen är ingen giltig quizfil (zip).")
         with z:
+            if max_bytes is not None and sum(info.file_size for info in z.infolist()) > max_bytes:
+                raise ImportTooLarge()
             names = [n for n in z.namelist() if not n.startswith("__MACOSX/") and not n.endswith("/")]
             qjson = [n for n in names if os.path.basename(n) == "quiz.json"]
             if not qjson:
@@ -210,22 +233,38 @@ class Library:
             top = qjson[0][: -len("quiz.json")]
             try:
                 quiz = json.loads(z.read(qjson[0]).decode("utf-8-sig"))
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, zipfile.BadZipFile, RuntimeError, EOFError):
                 raise ValueError("quiz.json i quizfilen går inte att läsa.")
             if not isinstance(quiz, dict) or not isinstance(quiz.get("rounds", []), list):
                 raise ValueError("quiz.json har fel format.")
-            qid = self.create(quiz.get("title") or "Importerat quiz", quiz={"title": "", "rounds": []})
-            mdir = self.media_dir(qid)
-            for n in names:
-                if not n.startswith(top) or n == qjson[0]:
-                    continue
-                base = os.path.basename(n)
-                if base.startswith(".") or os.path.splitext(base)[1].lower() not in MEDIA_EXT:
-                    continue
-                with z.open(n) as src, open(os.path.join(mdir, base), "wb") as dst:
-                    shutil.copyfileobj(src, dst, 1024 * 1024)
-        upgrade_legacy(quiz, mdir)
-        self.save(qid, quiz)
+            with tempfile.TemporaryDirectory(prefix="import-", dir=self.tmp_dir) as staging:
+                mdir = os.path.join(staging, "media")
+                os.mkdir(mdir)
+                try:
+                    for n in names:
+                        if not n.startswith(top) or n == qjson[0]:
+                            continue
+                        base = os.path.basename(n)
+                        if base.startswith(".") or os.path.splitext(base)[1].lower() not in MEDIA_EXT:
+                            continue
+                        with z.open(n) as src, open(os.path.join(mdir, base), "wb") as dst:
+                            shutil.copyfileobj(src, dst, 1024 * 1024)
+                except (zipfile.BadZipFile, RuntimeError, EOFError):
+                    raise ValueError("Mediefilerna i quizfilen går inte att läsa.")
+                upgrade_legacy(quiz, mdir)
+                try:
+                    clean = clean_quiz(quiz)
+                except (TypeError, AttributeError):
+                    raise ValueError("quiz.json har fel format.")
+                quiz_path = os.path.join(staging, "quiz.json")
+                write_json(quiz_path, clean)
+                if max_bytes is not None:
+                    with os.scandir(mdir) as files:
+                        size = os.path.getsize(quiz_path) + sum(entry.stat().st_size for entry in files)
+                    if size > max_bytes:
+                        raise ImportTooLarge()
+                qid = self.new_id(quiz.get("title") or "Importerat quiz")
+                os.rename(staging, os.path.join(self.quiz_dir, qid))
         return qid
 
     # --- Exempel ----------------------------------------------------------------

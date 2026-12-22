@@ -294,7 +294,11 @@ function upload(file, el, done, fail) {
     if (bar) bar.classList.add("hidden");
     let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
     if (xhr.status === 200 && d.name) { MEDIA.add(d.name); done(d.name); }
-    else { toast(d.error || "Uppladdningen misslyckades.", true); fail && fail(); }
+    else {
+      const messages = { 413: "Filen är för stor.", 507: "Servern har inte plats för fler filer just nu. Hör av dig till Andreas." };
+      toast(d.error || messages[xhr.status] || "Uppladdningen misslyckades.", true);
+      fail && fail();
+    }
   };
   xhr.onerror = () => { if (bar) bar.classList.add("hidden"); toast("Uppladdningen misslyckades.", true); fail && fail(); };
   xhr.send(file);

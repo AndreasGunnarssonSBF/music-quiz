@@ -19,6 +19,7 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
@@ -36,6 +37,7 @@ POLL_TIMEOUT = 25
 IDLE_QUIT = 15 * 60          # sekunder utan någon öppen värdsida innan appen stänger sig själv
 MAX_QUIZ_JSON = 5 * 1024 * 1024
 MAX_UPLOAD = 4 * 1024 * 1024 * 1024
+IMPORT_MAX_AGE = 3600
 ROOM_NOT_FOUND = "Quizet hittades inte. Kontrollera koden."
 
 mimetypes.add_type("audio/mp4", ".m4a")
@@ -234,12 +236,22 @@ def _json(obj):
 
 # --- Appen ---------------------------------------------------------------------------
 
+@dataclass
+class ImportUpload:
+    parts: int
+    next_part: int
+    updated: float
+    qid: str | None = None
+
+
 class App:
     def __init__(self, lib=None, hub=None):
         self.lib = lib or Library()
         self.hub = hub
         self.code = None
         self.game = Game(self.lib)
+        self.import_lock = threading.Lock()
+        self.imports: dict[str, ImportUpload] = {}
         self.admin_port = None
         self.public_port = None
         self.lan_port = None
@@ -756,12 +768,18 @@ class AdminHandler(BaseHandler):
             return self.err(403, "Inte tillåtet.")
         self.touch()
         u = urlparse(self.path)
-        p, qs = u.path, parse_qs(u.query)
+        p, qs = u.path, parse_qs(u.query, keep_blank_values=u.path == "/api/admin/import")
         lib = self.app.lib
+        hub = self.app.hub
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_UPLOAD:
             return self.err(413, "Filen är för stor eller tom.")
         if p == "/api/admin/media":
+            if hub is not None:
+                self.expire_imports()
+                error = hub.storage_error(self.app, n)
+                if error:
+                    return self.err(*error)
             qid = (qs.get("id") or [""])[0]
             try:
                 name = lib.media_name(qid, (qs.get("name") or [""])[0])
@@ -769,29 +787,108 @@ class AdminHandler(BaseHandler):
             except KeyError:
                 return self.err(404, "Quizet finns inte.")
             except ValueError as e:
-                self.drain(n)
+                if hub is None:
+                    self.drain(n)
                 return self.err(400, str(e))
             if not self.receive(n, dest):
+                if hub is not None:
+                    hub.invalidate_usage(self.app)
                 return self.err(400, "Uppladdningen avbröts.")
+            if hub is not None:
+                hub.invalidate_usage(self.app)
             return self.send(200, _json({"name": name}))
         if p == "/api/admin/import":
-            tmp = os.path.join(lib.tmp_dir, f"import-{secrets.token_hex(4)}.zip")
-            if not self.receive(n, tmp):
-                return self.err(400, "Uppladdningen avbröts.")
-            try:
-                qid = lib.import_zip(tmp)
-            except ValueError as e:
-                return self.err(400, str(e))
-            except OSError as e:
-                return self.err(500, f"Kunde inte importera: {e}")
-            finally:
-                try:
-                    os.remove(tmp)
-                except OSError:
-                    pass
-            return self.send(200, _json({"id": qid}))
+            with self.app.import_lock:
+                return self.import_upload(qs, n)
         self.drain(n)
         return self.err(404, "404")
+
+    def import_part_path(self, upload):
+        return os.path.join(self.app.lib.tmp_dir, f"import-{upload}.zip.part")
+
+    def discard_import(self, upload):
+        try:
+            os.remove(self.import_part_path(upload))
+        except FileNotFoundError:
+            pass
+        self.app.imports.pop(upload, None)
+        if self.app.hub is not None:
+            self.app.hub.invalidate_usage(self.app)
+
+    def expire_imports(self):
+        cutoff = time.monotonic() - IMPORT_MAX_AGE
+        for upload, state in list(self.app.imports.items()):
+            if state.updated < cutoff:
+                self.discard_import(upload)
+
+    def import_upload(self, qs, n):
+        app = self.app
+        hub = app.hub
+        self.expire_imports()
+        upload = qs.get("upload", [None])[0]
+        if upload is None:
+            tmp = os.path.join(app.lib.tmp_dir, f"import-{secrets.token_hex(4)}.zip")
+        else:
+            try:
+                part = int(qs.get("part", [""])[0])
+                parts = int(qs.get("parts", [""])[0])
+            except ValueError:
+                return self.err(400, "Ogiltig importdel.")
+            if not re.fullmatch(r"[0-9a-fA-F]{16}", upload) or not 0 <= part < parts:
+                return self.err(400, "Ogiltig importdel.")
+            upload = upload.lower()
+            state = app.imports.get(upload)
+            expected = state.next_part if state else 0
+            if part != expected or (state and state.parts != parts):
+                data = {"error": "Importdelen kom i fel ordning."}
+                if state and state.parts == parts:
+                    data["nextPart"] = expected
+                    if state.qid is not None:
+                        data["id"] = state.qid
+                self.close_connection = True
+                return self.send(409, _json(data), headers={"Connection": "close"})
+            tmp = self.import_part_path(upload)
+        if hub is not None:
+            error = hub.storage_error(app, n)
+            if error:
+                if upload is not None:
+                    self.discard_import(upload)
+                return self.err(*error)
+        received = self.receive(n, tmp, append=upload is not None)
+        if hub is not None:
+            hub.invalidate_usage(app)
+        if not received:
+            return self.err(400, "Uppladdningen avbröts.")
+        if upload is not None and part + 1 < parts:
+            app.imports[upload] = ImportUpload(parts, part + 1, time.monotonic())
+            return self.send(200, _json({"nextPart": part + 1}))
+        error = limit_error = None
+        try:
+            if hub is None:
+                qid = app.lib.import_zip(tmp)
+            else:
+                max_bytes, limit_error = hub.import_space(app)
+                qid = app.lib.import_zip(tmp, max_bytes=max_bytes)
+        except library.ImportTooLarge as e:
+            error = limit_error or (413, str(e))
+        except ValueError as e:
+            error = 400, str(e)
+        except OSError as e:
+            error = 500, f"Kunde inte importera: {e}"
+        finally:
+            if upload is not None:
+                app.imports.pop(upload, None)
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            if hub is not None:
+                hub.invalidate_usage(app)
+        if error:
+            return self.err(*error)
+        if upload is not None:
+            app.imports[upload] = ImportUpload(parts, parts, time.monotonic(), qid)
+        return self.send(200, _json({"id": qid}))
 
     def drain(self, n):
         while n > 0:
@@ -800,10 +897,12 @@ class AdminHandler(BaseHandler):
                 break
             n -= len(chunk)
 
-    def receive(self, n, dest):
-        tmp = dest + ".part"
+    def receive(self, n, dest, append=False):
+        tmp = dest if append else dest + ".part"
+        original_size = 0
         try:
-            with open(tmp, "wb") as f:
+            with open(tmp, "ab" if append else "wb") as f:
+                original_size = f.tell()
                 left = n
                 while left > 0:
                     chunk = self.rfile.read(min(1024 * 1024, left))
@@ -811,11 +910,16 @@ class AdminHandler(BaseHandler):
                         raise IOError("avbrutet")
                     f.write(chunk)
                     left -= len(chunk)
-            os.replace(tmp, dest)
+            if not append:
+                os.replace(tmp, dest)
             return True
-        except (OSError, IOError):
+        except OSError:
             try:
-                os.remove(tmp)
+                if original_size:
+                    with open(tmp, "r+b") as f:
+                        f.truncate(original_size)
+                else:
+                    os.remove(tmp)
             except OSError:
                 pass
             return False
@@ -829,30 +933,44 @@ class AdminHandler(BaseHandler):
         if not self.csrf_ok():
             return self.err(403, "Inte tillåtet.")
         self.touch()
-        a = self.app
-        lib = a.lib
-        g = a.game
         if p == "/api/host/action":
             return self.host_action()
         d = self.body(MAX_QUIZ_JSON)
         if d is None:
             return self.err(400, "Ogiltig förfrågan.")
+        hub = self.app.hub
+        if hub is not None and p.startswith("/api/admin/quiz/"):
+            with hub.storage_lock:
+                return self.admin_post(p, d)
+        return self.admin_post(p, d)
+
+    def admin_post(self, p, d):
+        a = self.app
+        lib = a.lib
+        g = a.game
         try:
             if p == "/api/admin/ping":
                 return self.send(200, b'{"ok":true}')
             if p == "/api/admin/quiz/new":
                 quiz = d.get("quiz") if isinstance(d.get("quiz"), dict) else None
                 qid = lib.create(str(d.get("title") or (quiz or {}).get("title") or "Nytt quiz"), quiz=quiz)
+                if a.hub is not None:
+                    a.hub.invalidate_usage(a)
                 return self.send(200, _json({"id": qid}))
             if p == "/api/admin/quiz/save":
                 qid = str(d.get("id"))
                 if not isinstance(d.get("quiz"), dict):
                     return self.err(400, "Quizet saknas.")
                 lib.save(qid, d["quiz"])
+                if a.hub is not None:
+                    a.hub.invalidate_usage(a)
                 quiz = lib.load(qid)
                 return self.send(200, _json({"ok": True, "problems": check(quiz, lib.media_dir(qid))}))
             if p == "/api/admin/quiz/duplicate":
-                return self.send(200, _json({"id": lib.duplicate(str(d.get("id")))}))
+                qid = lib.duplicate(str(d.get("id")))
+                if a.hub is not None:
+                    a.hub.invalidate_usage(a)
+                return self.send(200, _json({"id": qid}))
             if p == "/api/admin/quiz/delete":
                 qid = str(d.get("id"))
                 with g.cond:
@@ -861,7 +979,11 @@ class AdminHandler(BaseHandler):
                             a.hub.stop_room(a)
                         g.deactivate()
                     if a.hub is not None:
-                        lib.delete(qid)
+                        trashed = lib.delete(qid)
+                        try:
+                            os.utime(trashed, None)
+                        finally:
+                            a.hub.invalidate_usage(a)
                 if a.hub is None:
                     lib.delete(qid)
                 return self.send(200, b'{"ok":true}')

@@ -5,8 +5,11 @@ import io
 import json
 import os
 import shutil
+import socket
 import sys
 import tempfile
+import time
+import zipfile
 from contextlib import closing, contextmanager, redirect_stderr
 from unittest.mock import patch
 
@@ -102,6 +105,141 @@ def call(port, method, path, body=None, headers=None, conn=None):
     finally:
         if conn is None:
             c.close()
+
+
+def quiz_zip(title, media=b"ID3data"):
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr("quiz.json", json.dumps({"title": title, "rounds": []}))
+        z.writestr("media/test.mp3", media)
+    return raw.getvalue()
+
+
+def short_put(port, path, n, headers, abort=True):
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=3)) as c:
+        c.request("PUT", path, b"ID3", {**headers, "Content-Length": str(n)})
+        if abort:
+            c.sock.shutdown(socket.SHUT_WR)
+        response = c.getresponse()
+        return response.status, json.loads(response.read()), response.headers
+
+
+def upload_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a = hub.app_for_email(A)
+    change = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    media = "/api/admin/media?id=exempelquiz&name=test.mp3"
+    mdir = a.lib.media_dir("exempelquiz")
+    imp = "/api/admin/import"
+    quota_error = "Biblioteket är fullt ("
+    with ports(hub) as (_, qm):
+        try:
+            s, d, h = short_put(qm, media, 96 * 1024**2, change, abort=False)
+            ok = s == 413 and h.get("Connection") == "close" and d == {
+                "error": "Filen är större än 95 MB. Korta ner eller komprimera den."}
+        except (OSError, http.client.HTTPException):
+            ok = False
+        check("för stor fil nekas innan kroppen läses", ok)
+        s, _, _ = short_put(qm, media, 100, change)
+        check("ingen halv fil blir kvar", s == 400 and not os.path.exists(os.path.join(mdir, "test.mp3")) and
+              not any(name.endswith(".part") for name in os.listdir(mdir)))
+
+        before, total = hub.usage(a), hub.total_usage()
+        hub.quota_bytes = before + 1000
+        s, d, _ = call(qm, "PUT", media, b"x" * 2000, change)
+        check("full kvot nekar uppladdning", s == 413 and d["error"].startswith(quota_error))
+        hub.quota_bytes = 2 * 1024**3
+        hub.total_bytes = total + 1000
+        s, d, _ = call(qm, "PUT", media, b"x" * 2000, change)
+        check("fullt på servern nekar uppladdning", s == 507 and d == {
+            "error": "Servern har inte plats för fler filer just nu. Hör av dig till Andreas."})
+        hub.total_bytes = 100 * 1024**3
+        before, total = hub.usage(a), hub.total_usage()
+        s, _, _ = call(qm, "PUT", media, b"x" * 2000, change)
+        check("uppladdning uppdaterar utrymmessiffrorna", s == 200 and
+              hub.usage(a) == before + 2000 and hub.total_usage() == total + 2000)
+
+        raw = quiz_zip("Import i delar")
+        size = len(raw) // 3
+        pieces = [raw[:size], raw[size:2 * size], raw[2 * size:]]
+        upload = imp + "?name=test.zip&upload=1234567890abcdef&parts=3&part="
+        s, _, _ = call(qm, "PUT", upload + "1", pieces[1], change)
+        check("del i fel ordning ger 409", s == 409)
+        before = hub.usage(a)
+        s, d, _ = call(qm, "PUT", upload + "0", pieces[0], change)
+        check("första delen lagras utan att importeras", s == 200 and "id" not in d and
+              hub.usage(a) == before + len(pieces[0]))
+        s, _, _ = call(qm, "PUT", upload + "0", pieces[0], change)
+        check("en redan mottagen del skrivs aldrig igen", s == 409)
+        s, _, _ = short_put(qm, upload + "1", 100, change)
+        check("en avbruten del lämnar föregående delar intakta", s == 400 and
+              hub.usage(a) == before + len(pieces[0]))
+        s, _, _ = call(qm, "PUT", upload + "1", pieces[1], change)
+        final_status, d, _ = call(qm, "PUT", upload + "2", pieces[2], change)
+        qid = d.get("id")
+        check("import i tre delar ger ett quiz", s == final_status == 200 and qid in a.lib.list_ids() and
+              a.lib.media_files(qid) == ["test.mp3"] and os.listdir(a.lib.tmp_dir) == [])
+        ids = set(a.lib.list_ids())
+        s, d, _ = call(qm, "PUT", upload + "2", pieces[2], change)
+        check("omförsök efter sista delen ger samma id utan en extra kopia", s == 409 and qid and
+              d.get("id") == qid and set(a.lib.list_ids()) == ids)
+
+        limited = imp + "?name=test.zip&upload=abcdef1234567890&parts=3&part="
+        before = hub.usage(a)
+        hub.quota_bytes = before + len(pieces[0]) + len(pieces[1]) - 1
+        s, _, _ = call(qm, "PUT", limited + "0", pieces[0], change)
+        s2, d, _ = call(qm, "PUT", limited + "1", pieces[1], change)
+        check("tidigare delar räknas vid kvotkontrollen", s == 200 and s2 == 413 and
+              d["error"].startswith(quota_error) and hub.usage(a) == before)
+
+        before = hub.usage(a)
+        hub.quota_bytes = before + 1000
+        compressed = quiz_zip("För stor efter uppackning", b"x" * 4096)
+        ids = set(a.lib.list_ids())
+        files = os.listdir(mdir)
+        with patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("Inget får packas upp")):
+            try:
+                s, d, _ = call(qm, "PUT", imp, compressed, change)
+            except http.client.RemoteDisconnected:
+                s, d = None, None
+        check("zip större än kvoten nekas innan uppackning", s == 413 and d == {
+            "error": "Quizfilen är för stor för biblioteket."} and ids == set(a.lib.list_ids()) and
+              os.listdir(mdir) == files and os.listdir(a.lib.tmp_dir) == [] and hub.usage(a) == before)
+        hub.quota_bytes = 2 * 1024**3
+        hub.total_bytes = hub.total_usage() + 1000
+        s, d, _ = call(qm, "PUT", imp, compressed, change)
+        check("uppackning räknas också mot serverns utrymme", s == 507 and
+              d.get("error") == hosted.SERVER_STORAGE_FULL and os.listdir(a.lib.tmp_dir) == [])
+        hub.total_bytes = 100 * 1024**3
+
+        s, d, _ = call(qm, "POST", "/api/admin/quiz/duplicate", {"id": "exempelquiz"}, change)
+        check("kopiering uppdaterar utrymmessiffrorna", s == 200 and hub.usage(a) > before)
+        copied = d["id"]
+        s, d, _ = call(qm, "PUT", imp, quiz_zip("Hel zip"), change)
+        check("import utan upload fungerar", s == 200 and d.get("id") in a.lib.list_ids())
+        old = time.time() - 8 * 86400
+        os.utime(a.lib.path(copied), (old, old))
+        before = hub.usage(a)
+        s, _, _ = call(qm, "POST", "/api/admin/quiz/delete", {"id": copied}, change)
+        check("papperskorgen räknas i utrymmet", s == 200 and hub.usage(a) == before)
+        if os.path.isdir(a.lib.trash_dir):
+            trashed = os.path.join(a.lib.trash_dir, os.listdir(a.lib.trash_dir)[0])
+            check("sju dagar räknas från när quizet tas bort", os.path.getmtime(trashed) > old)
+            os.utime(trashed, (old, old))
+        purge = getattr(a.lib, "purge_trash", lambda days: 0)
+        removed = purge(7)
+        hub.invalidate_usage(a)
+        check("gammal papperskorg töms", removed == 1 and hub.usage(a) < before)
+
+        old_quiz = a.lib.create("Gammalt borttaget quiz")
+        a.lib.delete(old_quiz)
+        trashed = os.path.join(a.lib.trash_dir, os.listdir(a.lib.trash_dir)[0])
+        os.utime(trashed, (old, old))
+        restarted = Hub(root, QUIZ_URL, PLAY_URL)
+        restarted.total_usage()
+        reopened = restarted.app_for_email(A)
+        check("Hub tömmer gammal papperskorg när en App skapas", not os.path.exists(trashed) and
+              restarted.total_usage() == restarted.usage(reopened))
 
 
 def qm_tests(root):
@@ -383,6 +521,7 @@ try:
         dev_tests(os.path.join(tmp, "dev"))
         play_tests(os.path.join(tmp, "play"))
         bind_tests(os.path.join(tmp, "bind"))
+        upload_tests(os.path.join(tmp, "upload"))
 finally:
     shutil.rmtree(tmp)
 

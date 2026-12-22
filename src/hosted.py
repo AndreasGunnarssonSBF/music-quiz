@@ -17,6 +17,9 @@ WORKSPACES_FULL = "Det finns inte plats för fler bibliotek just nu. Hör av dig
 EMAIL_HEADERS = ("X-Forwarded-Email", "X-Auth-Request-Email")
 CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
 ROOM_MAX_AGE = 12 * 3600
+HOSTED_MAX_REQUEST = 95 * 1024 * 1024
+REQUEST_TOO_LARGE = "Filen är större än 95 MB. Korta ner eller komprimera den."
+SERVER_STORAGE_FULL = "Servern har inte plats för fler filer just nu. Hör av dig till Andreas."
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; "
        "base-uri 'none'; form-action 'self'")
@@ -63,6 +66,7 @@ class Hub:
         self.ws_root = os.path.join(root, "ws")
         os.makedirs(self.ws_root, exist_ok=True)
         self._lock = threading.Lock()
+        self.storage_lock = threading.Lock()
         self._apps = {}
         self._codes = {}
         self._usage = {}
@@ -89,7 +93,11 @@ class Hub:
             now = time.time()
             app = self._apps.get(wid)
             if app is None:
-                app = App(lib=Library(root=folder), hub=self)
+                lib = Library(root=folder)
+                lib.purge_trash(7)
+                self._usage.pop(wid, None)
+                self._total_usage = None
+                app = App(lib=lib, hub=self)
                 try:
                     with open(path, encoding="utf-8") as f:
                         app._workspace = json.load(f)
@@ -218,6 +226,23 @@ class Hub:
             self._usage.pop(self.workspace_id(app), None)
             self._total_usage = None
 
+    def storage_error(self, app, n):
+        usage = self.usage(app)
+        if usage + n > self.quota_bytes:
+            used = f"{usage / 1024**3:.2f}".replace(".", ",")
+            quota = f"{self.quota_bytes / 1024**3:.2f}".replace(".", ",")
+            return 413, f"Biblioteket är fullt ({used} av {quota} GB). Ta bort ett quiz eller några filer."
+        if self.total_usage() + n > self.total_bytes:
+            return 507, SERVER_STORAGE_FULL
+        return None
+
+    def import_space(self, app):
+        library_left = self.quota_bytes - self.usage(app)
+        server_left = self.total_bytes - self.total_usage()
+        if server_left < library_left:
+            return server_left, (507, SERVER_STORAGE_FULL)
+        return library_left, None
+
     def allow(self, ip: str, bucket: str, limit: int, per_seconds: int) -> bool:
         key = (ip, bucket)
         with self._lock:
@@ -302,18 +327,43 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
             return False
         return True
 
+    def request_size_ok(self):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            self.err(400, "Ogiltig filstorlek.")
+            return False
+        if n < 0:
+            self.err(400, "Ogiltig filstorlek.")
+            return False
+        if n > HOSTED_MAX_REQUEST:
+            self.err(413, REQUEST_TOO_LARGE)
+            return False
+        return True
+
+    def handle_expect_100(self):
+        return self.request_size_ok() and super().handle_expect_100()
+
     def do_GET(self):
         if self._resolve():
             super().do_GET()
 
     # AdminHandler.do_HEAD anropar do_GET med samma anrop.
     def do_POST(self):
-        if self._resolve():
+        if self._resolve() and self.request_size_ok():
             super().do_POST()
 
     def do_PUT(self):
-        if self._resolve():
-            super().do_PUT()
+        if self._resolve() and self.request_size_ok():
+            if urlparse(self.path).path in ("/api/admin/media", "/api/admin/import"):
+                self.connection.settimeout(30)
+                try:
+                    with self.app.hub.storage_lock:
+                        super().do_PUT()
+                finally:
+                    self.connection.settimeout(None)
+            else:
+                super().do_PUT()
 
     def file(self, full, root, cache="no-cache", download_name=None):
         cache = "private" if urlparse(self.path).path.startswith(("/media/", "/qmedia/")) else "no-store"
