@@ -29,6 +29,8 @@
   .qr { background: #fff; padding: 2vh; border-radius: 18px; width: min(40vh, 34vw); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
   .qr img, .qr svg { width: 100%; height: 100%; image-rendering: pixelated; }
   .url { font-size: clamp(20px, 3.6vh, 44px); font-weight: 700; margin-top: 1.6vh; word-break: break-all; }
+  .view-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 1.6vh; }
+  .view-mode > span { flex-basis: 100%; font-weight: 600; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2vh; max-height: 30vh; overflow: hidden; }
   .chip { padding: 8px 16px; border-radius: 999px; background: hsla(var(--h), 80%, 60%, .14); border: 1px solid hsla(var(--h), 85%, 65%, .6); font-weight: 600; font-size: clamp(14px, 2vh, 22px); animation: pop .35s ease-out; }
   .em { font-style: normal; margin-right: .3em; }
@@ -130,6 +132,7 @@
   #controls .spacer { flex: 1; }
   #controls .info { color: var(--muted); font-size: 14px; white-space: nowrap; }
   .hint { font-size: 12px; color: var(--muted); }
+  @media (max-width: 1200px) { #controls .hint { display: none; } }
   body.presenting #controls { opacity: 0; transition: opacity .3s; }
   body.presenting #controls:hover { opacity: 1; }
   .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #3a1630; border: 1px solid var(--bad); padding: 8px 16px; border-radius: 999px; z-index: 20; }
@@ -145,6 +148,7 @@
   <span class="info" id="info"></span>
   <span class="spacer"></span>
   <span class="hint">← → navigera · P spela/pausa · F helskärm · H dölj rad · E effekter</span>
+  <button class="btn ghost sm" id="phonesBtn" type="button" aria-pressed="false">Mobiler</button>
   <button class="btn ghost" id="fxBtn" title="Ljudeffekter mellan rundorna (E)">🔔</button>
   <button class="btn ghost" id="teamsBtn" title="Lag">Lag</button>
   <button class="btn ghost" id="libBtn" title="Tillbaka till biblioteket">Bibliotek</button>
@@ -308,6 +312,11 @@ function renderSlide() {
         <div><div class="kicker">Välkommen till</div><h1 class="hero display grad">${esc(s.title)}</h1>
           ${where}
           <p class="muted" style="font-size:2.2vh">Ett lag = en mobil. Skriv ert lagnamn och vänta på första frågan.</p>
+          <div class="view-mode" role="group" aria-labelledby="view-mode-label">
+            <span id="view-mode-label">Lagen ser quizet</span>
+            <button type="button" class="btn ghost sm" data-phones="off" aria-pressed="false">På den här skärmen</button>
+            <button type="button" class="btn ghost sm" data-phones="on" aria-pressed="false">På sina mobiler</button>
+          </div>
           <div class="chips" id="chips"></div></div>
         <div style="display:flex;justify-content:center"><div class="qr" id="qr"></div></div></div></div>`;
       break;
@@ -383,7 +392,11 @@ function renderSlide() {
   }
   stage.innerHTML = html;
 
-  if (s.kind === "lobby") drawQr();
+  if (s.kind === "lobby") {
+    drawQr();
+    stage.querySelectorAll("[data-phones]").forEach((b) =>
+      b.addEventListener("click", () => setPhones(b.dataset.phones === "on")));
+  }
   if (s.kind === "round_intro") playFx("runda");
   if (s.kind === "answers_intro") playFx("trumvirvel");
   if (s.kind === "soundcheck") setupMedia($("#aud"), { autoplay: false, volume: 0.8 });
@@ -405,7 +418,16 @@ function renderSlide() {
 
 function renderLive() {
   const s = S;
+  const phonesBtn = $("#phonesBtn");
+  phonesBtn.setAttribute("aria-pressed", String(s.phones));
+  phonesBtn.classList.toggle("ghost", !s.phones);
+  phonesBtn.title = s.phones ? "Visa quizet på den här skärmen" : "Visa quizet på lagens mobiler";
   if (s.kind === "lobby") {
+    stage.querySelectorAll("[data-phones]").forEach((b) => {
+      const selected = (b.dataset.phones === "on") === s.phones;
+      b.setAttribute("aria-pressed", String(selected));
+      b.classList.toggle("ghost", !selected);
+    });
     const chips = $("#chips");
     if (chips) chips.innerHTML = s.teams.map((t) => `<span class="chip" style="--h:${hue(t.name)}">${teamLabel(t)}</span>`).join("") || `<span class="muted">Inga lag anslutna ännu…</span>`;
   }
@@ -529,6 +551,11 @@ $("#fxBtn").addEventListener("click", toggleFx);
 syncFx();
 
 // --- Kontroller ----------------------------------------------------------------
+function setPhones(on) {
+  if (S && S.phones !== on) action({ action: "phones", on });
+}
+$("#phonesBtn").addEventListener("click", () => setPhones(!S?.phones));
+
 function goNext() {
   if (S && S.kind === "final" && !S.revealed) {
     const count = Math.min(3, (S.scores || []).length);
@@ -555,6 +582,7 @@ $("#fs").addEventListener("click", toggleFs);
 function toggleFs() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey || $("#teamDlg").open) return;
+  if (e.key === " " && e.target.matches("#phonesBtn, [data-phones]")) return;
   if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goNext(); }
   else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); action({ action: "prev" }); }
   else if (e.key === "p" || e.key === "P") togglePlay();

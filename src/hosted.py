@@ -390,9 +390,10 @@ class PlayHandler(_HostedResponses, PublicHandler):
     def player_room_ok(self) -> bool:
         return self.app.code == self._code
 
-    def _room(self, url, routes):
+    def _room(self, url, routes, *, media=False):
         match = re.fullmatch(r"/r/([A-Za-z]{4})(/.*)?", url.path)
-        if match is None or (match[2] or "") not in routes:
+        route = (match[2] or "") if match else ""
+        if match is None or (route not in routes and not (media and route.startswith("/api/m/"))):
             self.err(404, "Hittades inte.")
             return None
         code = match[1].upper()
@@ -406,7 +407,7 @@ class PlayHandler(_HostedResponses, PublicHandler):
             return None
         self._app, self._code = app, code
         self.path = self.path[7:] or "/"
-        return match[2] or "/"
+        return route or "/"
 
     def do_GET(self):
         url = urlsplit(self.path)
@@ -419,10 +420,10 @@ class PlayHandler(_HostedResponses, PublicHandler):
             return self.static("start.html")
         if p.startswith("/static/") and p[8:] in PUBLIC_STATIC:
             return self.static(p[8:])
-        route = self._room(url, ("", "/api/state"))
+        route = self._room(url, ("", "/api/state"), media=True)
         if route == "/":
             return self.static("play.html")
-        if route == "/api/state":
+        if route is not None:
             return self.player_get(route, parse_qs(url.query))
 
     def do_HEAD(self):

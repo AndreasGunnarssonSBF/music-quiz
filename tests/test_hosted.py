@@ -19,6 +19,8 @@ os.environ["MUSIKQUIZ_NO_TUNNEL"] = "1"
 
 import hosted  # noqa: E402
 from hosted import Hub, HubFull, main, serve  # noqa: E402
+from library import Library  # noqa: E402
+from server import App  # noqa: E402
 
 A, B, C = "anna.a@helsingborg.se", "bertil.b@helsingborg.se", "carin.c@helsingborg.se"
 QUIZ_URL, PLAY_URL = "https://quiz.example.test", "https://spela.example.test"
@@ -464,6 +466,159 @@ def play_tests(root):
               call(play, "GET", room_url + "/api/state", headers=code_ip)[0] == 404 and not os.path.exists(room_a))
 
 
+def phone_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a_headers = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    b_headers = {"X-Forwarded-Email": B, "X-Musikquiz": "1"}
+    with ports(hub) as (play, qm):
+        def action(name, **args):
+            return call(qm, "POST", "/api/host/action", {"action": name, **args}, a_headers)
+
+        for headers in (a_headers, b_headers):
+            call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, headers)
+        room = "/r/" + hub.app_for_email(A).code
+        other_room = "/r/" + hub.app_for_email(B).code
+        token = call(play, "POST", room + "/api/join", {"name": "Lag Alfa"})[1]["token"]
+        other_token = call(play, "POST", other_room + "/api/join", {"name": "Lag Beta"})[1]["token"]
+        state_url = f"{room}/api/state?token={token}"
+        clip = f"{room}/api/m/1-0-clip?token={token}"
+        video = f"{room}/api/m/1-0-video?token={token}"
+
+        action("goto", step=16)
+        check("mobilvisning är av från början", call(play, "GET", clip)[0] == 404 and
+              "phones" not in call(play, "GET", state_url)[1])
+        status, host, _ = action("phones", on=True)
+        player = call(play, "GET", state_url)[1]
+        check("quizmastern slår på mobilvisning", status == 200 and host.get("phones") is True and
+              call(qm, "GET", "/api/host/state", headers=a_headers)[1].get("phones") is True and
+              player.get("phones") is True and player["questions"][0].get("media", {}).get("clip") == "audio")
+        filename = "blinka-lilla-stjarna.wav"
+        state_text = json.dumps(player)
+        check("inget filnamn i spelläget", "blinka" not in state_text and filename not in state_text.lower())
+        action("goto", step=15)
+        check("låten lämnas inte ut innan frågan visas", call(play, "GET", clip)[0] == 404)
+        action("goto", step=16)
+        status, data, headers = call(play, "GET", clip, headers={"Range": "bytes=0-99"})
+        check("låten lämnas ut när frågan visas", status == 206 and len(data) == 100 and
+              "private" in headers.get("Cache-Control", ""))
+        check("inget filnamn i svarshuvudena", status == 206 and
+              filename not in headers.as_string().lower() and "Content-Disposition" not in headers)
+        next_clip = f"{room}/api/m/1-1-clip?token={token}"
+        check("nästa låt lämnas inte ut i förväg", call(play, "GET", next_clip)[0] == 404)
+        check("utan token lämnas inget ut", call(play, "GET", clip.split("?")[0])[0] == 404)
+        check("ett lag i ett annat quiz får inget",
+              call(play, "GET", f"{room}/api/m/1-0-clip?token={other_token}")[0] == 404)
+        check("facitvideon lämnas inte ut under frågan", call(play, "GET", video)[0] == 404)
+        action("goto", step=17)
+        check("både aktuell och tidigare låt går att spela",
+              all(call(play, "GET", path, headers={"Range": "bytes=0-99"})[0] == 206
+                  for path in (clip, next_clip)))
+        action("goto", step=21)
+        hidden = call(play, "GET", video)[0]
+        before = call(play, "GET", state_url)[1]["questions"][0]
+        action("reveal")
+        after = call(play, "GET", state_url)[1]["questions"][0]
+        check("facit lämnas ut först efter avslöjandet", hidden == 404 and call(play, "GET", video)[0] == 200 and
+              "amedia" not in before and after.get("amedia") == {"video": "audio"})
+        check("faktatexten kommer först efter avslöjandet", "fact" not in before and bool(after.get("fact")))
+        check("okänd plats ger 404", all(call(play, "GET", f"{room}/api/m/{slot}?token={token}")[0] == 404
+              for slot in ("1-0-hemlig", "9-9-clip", "1-0-a9")))
+        logs = io.StringIO()
+        with redirect_stderr(logs):
+            call(play, "GET", clip)
+        check("lagets token loggas inte på spelporten", token not in logs.getvalue())
+        check("quizmasterporten har inte mobilens väg för andras quiz",
+              call(qm, "GET", clip, headers=b_headers)[0] == 404 and
+              call(qm, "GET", clip[7:], headers=b_headers)[0] == 404)
+
+    restarted = Hub(root, QUIZ_URL, PLAY_URL)
+    restored = restarted.restore_active()
+    with ports(restarted) as (play, qm):
+        check("läget överlever omstart", restored == 2 and
+              call(qm, "GET", "/api/host/state", headers=a_headers)[1].get("phones") is True and
+              call(play, "GET", state_url)[1].get("phones") is True and
+              call(play, "GET", video, headers={"Range": "bytes=0-99"})[0] == 206)
+
+
+def local_phone_tests(root):
+    app = App(lib=Library(root=root))
+    options = ["Rätt", "Fel"]
+    qid = app.lib.create("Mobilvisning", quiz={"rounds": [
+        {"type": "image", "title": "Bilder", "questions": [
+            {"questionImage": "fraga.png", "image": "facit.png", "options": options},
+            {"image": "facit.png", "options": options},
+        ]},
+        {"type": "trivia", "title": "Frågor", "questions": [
+            {"q": "Vad?", "images": ["facit.png"] * 7, "options": options},
+        ]},
+        {"type": "video", "title": "Låtar", "questions": [
+            {"video": "lat.mp4", "answerImage": "omslag.png", "song": "Låttitel",
+             "trim": [5, 10], "options": options},
+        ]},
+    ]})
+    for name in ("fraga.png", "facit.png", "lat.mp4", "omslag.png"):
+        with open(os.path.join(app.lib.media_dir(qid), name), "wb") as f:
+            f.write(name.encode())
+    admin = app.start((0,))
+    play = app.public_port
+    change = {"X-Musikquiz": "1"}
+    try:
+        def host(action, **args):
+            return call(admin, "POST", "/api/host/action", {"action": action, **args}, change)[1]
+
+        call(admin, "POST", "/api/admin/start", {"id": qid}, change)
+        token = call(play, "POST", "/api/join", {"name": "Testlag"})[1]["token"]
+        host("phones", on=True)
+        steps = app.game.quiz.steps
+
+        def goto(kind, r, q):
+            host("goto", step=steps.index({"kind": kind, "r": r, "q": q}))
+            return call(play, "GET", f"/api/state?token={token}")[1]["questions"][q]
+
+        def media(slot):
+            status, data, _ = call(play, "GET", f"/api/m/{slot}?token={token}")
+            return status, data
+
+        item = goto("question", 0, 0)
+        logs = io.StringIO()
+        with redirect_stderr(logs):
+            picture = media("0-0-q")
+            hidden = media("0-0-a0")[0]
+        check("lagets token loggas inte på lokala spelporten", token not in logs.getvalue())
+        check("lokal mobilvisning ger frågebilden före facitbilden",
+              item.get("media") == {"q": True} and picture == (200, b"fraga.png") and hidden == 404)
+        goto("question", 0, 1)
+        check("bildfråga utan separat frågebild använder samma bild", media("0-1-q") == (200, b"facit.png"))
+        item = goto("answer", 0, 0)
+        check("bildrundans facit ger en bild", item.get("amedia") == {"images": 1} and
+              media("0-0-a0") == (200, b"facit.png") and media("0-0-a1")[0] == 404)
+        item = goto("answer", 1, 0)
+        check("frågerundans facit ger upp till sex bilder", item.get("amedia") == {"images": 6} and
+              media("1-0-a5") == (200, b"facit.png") and media("1-0-a6")[0] == 404)
+        item = goto("question", 2, 0)
+        check("låten har klipptider medan omslag och låttitel väntar",
+              item.get("media") == {"clip": "video", "trim": [5, 10]} and
+              "song" not in item and media("2-0-cover")[0] == 404)
+        goto("answer", 2, 0)
+        host("reveal")
+        item = call(play, "GET", f"/api/state?token={token}")[1]["questions"][0]
+        check("låtrundans facit ger omslag, video och låttitel",
+              item.get("amedia") == {"cover": True, "video": "video"} and item.get("song") == "Låttitel" and
+              media("2-0-cover") == (200, b"omslag.png") and media("2-0-video") == (200, b"lat.mp4"))
+        off = host("phones", on=False)
+        check("mobilvisningen kan stängas av mitt i quizet", off.get("phones") is False and
+              "phones" not in call(play, "GET", f"/api/state?token={token}")[1] and media("2-0-clip")[0] == 404)
+        host("phones", on=True)
+        check("börja om behåller valet av mobilvisning", host("reset").get("phones") is True)
+        call(admin, "POST", "/api/admin/start", {"id": "exempelquiz"}, change)
+        check("ett nytt quiz startar i storskärmsläget",
+              call(admin, "GET", "/api/host/state")[1].get("phones") is False)
+    finally:
+        app.shutdown()
+        for server in app.servers:
+            server.server_close()
+
+
 def dev_tests(root):
     env = {"MUSIKQUIZ_DEV_EMAIL": A, "MUSIKQUIZ_QUIZ_URL": QUIZ_URL,
            "MUSIKQUIZ_PLAY_URL": PLAY_URL, "MUSIKQUIZ_DATA": root, "PORT_QM": "0", "PORT_PLAY": "0"}
@@ -520,6 +675,8 @@ try:
         full_tests(os.path.join(tmp, "full"))
         dev_tests(os.path.join(tmp, "dev"))
         play_tests(os.path.join(tmp, "play"))
+        phone_tests(os.path.join(tmp, "phones"))
+        local_phone_tests(os.path.join(tmp, "local-phones"))
         bind_tests(os.path.join(tmp, "bind"))
         upload_tests(os.path.join(tmp, "upload"))
 finally:

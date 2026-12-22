@@ -3,7 +3,7 @@
 Två lyssnare:
   * Värdporten (127.0.0.1) – bibliotek, redigering, storskärm och all media. Nås bara från den här datorn.
   * Publika porten – bara det lagen behöver (mobilsidan och svars-API:t). Cloudflare-tunneln och
-    (om quizmastern slår på det) wifi-läget pekar hit. Media går aldrig ut den vägen.
+    (om quizmastern slår på det) wifi-läget pekar hit. Med mobilvisning får anslutna lag även frågornas media.
 Bara standardbiblioteket. Mobilerna hämtar läget med long polling.
 """
 import hmac
@@ -30,6 +30,7 @@ from tunnel import Tunnel, resource_dir
 APP_VERSION = "2.3"
 STATIC_DIR = os.path.join(resource_dir(), "static")
 MAX_TEAMS = 80
+MAX_ANSWER_IMAGES = 6
 # Lagens symboler (väljs på mobilen när laget går med)
 TEAM_EMOJI = ["🎸", "🥁", "🎹", "🎤", "🎺", "🎷", "🎻", "🎶", "🎧", "📻", "💿", "🦄",
               "🐙", "🦊", "🐸", "🐼", "🦁", "🐝", "🔥", "⚡", "🌈", "🍕", "🌮", "🚀"]
@@ -77,6 +78,7 @@ class ActiveQuiz:
         steps += [{"kind": "final"}, {"kind": "thanks"}]
         self.steps = steps
         self.lock_step = {s["r"]: i for i, s in enumerate(steps) if s["kind"] == "answers_intro"}
+        self.question_step = {(s["r"], s["q"]): i for i, s in enumerate(steps) if s["kind"] == "question"}
 
     def correct(self, r, q):
         return self.rounds[r]["questions"][q]["options"][0]
@@ -106,6 +108,7 @@ class Game:
         self.version = 1
         self.quiz = None
         self.session = secrets.token_hex(4)
+        self.phones = False
         self.reset_state()
 
     def reset_state(self):
@@ -118,6 +121,7 @@ class Game:
     # Anropas med låset taget
     def activate(self, quiz, resume):
         self.quiz = quiz
+        self.phones = False
         self.reset_state()
         if resume:
             try:
@@ -128,6 +132,7 @@ class Game:
                 self.answers = d.get("answers", {})
                 self.marks = d.get("marks", {})
                 self.revealed = int(d.get("revealed", -1))
+                self.phones = d.get("phones") is True
             except (OSError, ValueError):
                 pass
         self.session = secrets.token_hex(4)
@@ -144,7 +149,7 @@ class Game:
         path = self.lib.state_file(self.quiz.id)
         try:
             library.write_json(path, {"step": self.step, "teams": self.teams, "answers": self.answers,
-                                      "marks": self.marks, "revealed": self.revealed})
+                                      "marks": self.marks, "revealed": self.revealed, "phones": self.phones})
         except OSError as e:
             print(f"Varning: kunde inte spara läget: {e}", flush=True)
 
@@ -363,6 +368,33 @@ class App:
         t = self.game.quiz.rounds[r]["type"]
         return {"video": f"Låt {q + 1}", "image": f"Bild {q + 1}"}.get(t, f"Fråga {q + 1}")
 
+    def media_slot(self, r: int, q: int, slot: str, token: str) -> "tuple[str, str] | None":
+        g = self.game
+        with g.cond:
+            quiz = g.quiz
+            if not quiz or not g.phones or (r, q) not in quiz.question_step or not g.team_by_token(token)[0]:
+                return None
+            rnd = quiz.rounds[r]
+            typ, item = rnd["type"], rnd["questions"][q]
+            shown = quiz.question_step[(r, q)] <= g.step
+            revealed = q <= g.revealed_upto(r) and not g.answer_hidden(r, q)
+            name = None
+            if slot == "q" and typ == "image" and shown:
+                name = item.get("questionImage") or item.get("image")
+            elif slot == "clip" and typ == "video" and shown:
+                name = item.get("video")
+            elif revealed:
+                if typ == "video" and slot in ("cover", "video"):
+                    name = item.get("answerImage" if slot == "cover" else "video")
+                elif typ == "image" and slot == "a0":
+                    name = item.get("image")
+                elif typ == "trivia" and re.fullmatch(r"a[0-9]", slot):
+                    i = int(slot[1])
+                    images = item.get("images") or []
+                    if i < min(len(images), MAX_ANSWER_IMAGES):
+                        name = images[i]
+            return (os.path.join(quiz.media_dir, name), quiz.media_dir) if name else None
+
     def player_view(self, tid):
         g = self.game
         if not g.quiz:
@@ -370,6 +402,8 @@ class App:
         quiz = g.quiz
         s = g.current()
         out = {"v": g.version, "kind": s["kind"], "title": quiz.data["title"], "session": g.session}
+        if g.phones:
+            out["phones"] = True
         if s["kind"] == "rules":
             out["rules"] = quiz.data["rules"]
         if s["kind"] == "rounds":
@@ -383,21 +417,50 @@ class App:
             out["emojis"] = TEAM_EMOJI
         if "r" in s:
             r = s["r"]
+            rnd = quiz.rounds[r]
+            typ = rnd["type"]
             out["round"] = self.round_info(r)
             mine = g.answers.get(tid, {}) if team else {}
             open_q = g.open_questions()
-            last = open_q[1] if open_q else (len(quiz.rounds[r]["questions"]) - 1 if g.locked(r) else -1)
+            last = open_q[1] if open_q else (len(rnd["questions"]) - 1 if g.locked(r) else -1)
             revealed = g.revealed_upto(r)
             qs = []
             for q in range(last + 1):
+                question = rnd["questions"][q]
                 item = {"q": q, "label": self.question_label(r, q), "answer": mine.get(f"{r}-{q}", ""),
                         "options": quiz.options[(r, q)]}
-                if quiz.rounds[r]["type"] == "trivia":
-                    item["text"] = quiz.rounds[r]["questions"][q].get("q", "")
+                if typ == "trivia":
+                    item["text"] = question.get("q", "")
+                clip = None
+                if g.phones:
+                    if typ == "image" and (question.get("questionImage") or question.get("image")):
+                        item["media"] = {"q": True}
+                    elif typ == "video" and question.get("video"):
+                        ext = os.path.splitext(question["video"])[1].lower()
+                        clip = "audio" if ext in library.AUDIO_EXT else "video"
+                        item["media"] = {"clip": clip}
+                        if question.get("trim"):
+                            item["media"]["trim"] = question["trim"]
                 if q <= revealed and not g.answer_hidden(r, q):
-                    item["facit"] = quiz.rounds[r]["questions"][q]["a"]
+                    item["facit"] = question["a"]
                     item["correctOption"] = quiz.correct(r, q)
                     item["correct"] = g.is_correct(tid, r, q) if team else False
+                    if g.phones:
+                        for key in ("fact", "song"):
+                            if question.get(key):
+                                item[key] = question[key]
+                        amedia = {}
+                        if typ == "trivia" and question.get("images"):
+                            amedia["images"] = min(len(question["images"]), MAX_ANSWER_IMAGES)
+                        elif typ == "image" and question.get("image"):
+                            amedia["images"] = 1
+                        elif typ == "video":
+                            if question.get("answerImage"):
+                                amedia["cover"] = True
+                            if clip:
+                                amedia["video"] = clip
+                        if amedia:
+                            item["amedia"] = amedia
                 qs.append(item)
             out["questions"] = qs
             out["current"] = s.get("q")
@@ -414,7 +477,7 @@ class App:
 
     def host_view(self):
         g = self.game
-        out = {"v": g.version, "conn": self.connection()}
+        out = {"v": g.version, "conn": self.connection(), "phones": g.phones}
         if not g.quiz:
             out["kind"] = "idle"
             return out
@@ -480,7 +543,7 @@ class BaseHandler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         p = getattr(self, "path", "")
-        if not (p.startswith("/api/state") or p.startswith("/api/host/state") or p.startswith("/static/")
+        if not (p.startswith("/api/state") or p.startswith("/api/m/") or p.startswith("/api/host/state") or p.startswith("/static/")
                 or p.startswith("/api/admin/ping") or p.startswith("/media/") or p.startswith("/qmedia/")):
             if self.app is not None and self.app.hub is not None and fmt == '"%s" %s %s':
                 path = unquote(p.partition("?")[0])
@@ -600,6 +663,18 @@ class BaseHandler(BaseHTTPRequestHandler):
                 tid, _ = g.team_by_token(token) if g.quiz else (None, None)
                 view = self.app.player_view(tid if tid else ("?" if token else None))
             return self.sent(200, _json(view))
+        if p.startswith("/api/m/"):
+            match = re.fullmatch(r"/api/m/([0-9]{1,10})-([0-9]{1,10})-([a-z0-9]+)", p)
+            if not match:
+                return self.erred(404, "Mediet finns inte.")
+            r, q, slot = match.groups()
+            token = (qs.get("token") or [""])[0]
+            with self.app.game.cond:
+                hit = self.app.media_slot(int(r), int(q), slot, token) if self.player_room_ok() else None
+            if not hit:
+                return self.erred(404, "Mediet finns inte.")
+            self.file(*hit, cache="private, max-age=3600")
+            return True
         return None
 
     def player_post(self, p):
@@ -1043,6 +1118,10 @@ class AdminHandler(BaseHandler):
                 g.step = max(g.step - 1, 0)
             elif act == "reveal":
                 g.revealed = g.step
+            elif act == "phones":
+                if not isinstance(d.get("on"), bool):
+                    return self.err(400, "Ogiltigt visningsläge.")
+                g.phones = d["on"]
             elif act == "goto":
                 g.step = max(0, min(int(d.get("step", 0)), last))
             elif act == "mark":
