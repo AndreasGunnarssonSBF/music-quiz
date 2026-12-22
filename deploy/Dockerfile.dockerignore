@@ -1,0 +1,5 @@
+# Byggkontexten är repots rot. Skicka bara src till byggaren, aldrig deploy/.env, .git eller byggfiler.
+*
+!src
+**/__pycache__
+**/*.pyc

@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python tests/test_server.py
+      - run: python tests/test_hosted.py
 
   mac:
     needs: test
