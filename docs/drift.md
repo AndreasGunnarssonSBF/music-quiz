@@ -68,6 +68,12 @@ Starta om med samma Compose-kommando som vid en uppdatering. Utan nyckel är fun
 `MUSIKQUIZ_AI_URL` och `MUSIKQUIZ_AI_MODEL` sättas under appens `environment` i Compose-filen.
 Varje bibliotek kan be om felalternativ högst 30 gånger i timmen.
 
+Nyckeln i drift (2026-12-22): FormA(I)-nyckel `36a040bc08bc`, ansökan `2b50da06fef2`, klass intern, `ai:chat`,
+modell `hbg-coder`, ägare Andreas. **Går ut 2027-12-22.** Förnya eller rotera på `forma.sbfgid.se/admin/api-nycklar` före dess.
+Den nya nyckeln läggs i `deploy/.env` utan att skrivas ut, till exempel med
+`read -rs k && sed -i '' '/^MUSIKQUIZ_AI_KEY=/d' deploy/.env && printf 'MUSIKQUIZ_AI_KEY=%s\n' "$k" >> deploy/.env`,
+och sedan `docker compose -f deploy/docker-compose.yml up -d` (inte `restart`).
+
 ## Loggar
 
 ```sh
