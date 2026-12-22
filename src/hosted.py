@@ -5,14 +5,16 @@ import json
 import os
 import re
 import secrets
+import shutil
 import stat
+import sys
 import threading
 import time
 from collections import Counter
 from contextlib import contextmanager
 from urllib.parse import parse_qs, urlparse, urlsplit
 
-from library import ImportTooLarge, Library, write_json
+from library import ImportTooLarge, Library, valid_id, write_json
 from server import ActiveQuiz, AdminHandler, App, PUBLIC_STATIC, PublicHandler, ROOM_NOT_FOUND, Server, _json
 
 NOT_LOGGED_IN = "Du är inte inloggad. Ladda om sidan."
@@ -20,6 +22,8 @@ WORKSPACES_FULL = "Det finns inte plats för fler bibliotek just nu. Hör av dig
 EMAIL_HEADER = "X-Forwarded-Email"
 CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
 ROOM_MAX_AGE = 12 * 3600
+SHARE_MAX_AGE = 30 * 86400
+SHARE_NOT_FOUND = "Delningslänken är ogiltig eller har gått ut."
 HOSTED_MAX_REQUEST = 95 * 1024 * 1024
 UPLOAD_READ_TIMEOUT = 30
 UPLOAD_BODY_TIMEOUT = 15 * 60
@@ -224,6 +228,38 @@ class Hub:
     def workspace_email(self, app) -> str:
         return app._workspace["email"]
 
+    def _share_path(self, token: str) -> str:
+        name = hashlib.sha256(token.encode()).hexdigest()[:20] + ".json"
+        return os.path.join(self.root, "shares", name)
+
+    def create_share(self, app, qid: str) -> str:
+        quiz = app.lib.load(qid)
+        token = secrets.token_urlsafe(16)
+        path = self._share_path(token)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_json(path, {"ws": self.workspace_id(app), "qid": qid,
+                          "title": quiz.get("title") or qid, "created": time.time()})
+        return token
+
+    def resolve_share(self, token: str) -> tuple[App, str, str] | None:
+        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{22}", token):
+            return None
+        share = _read_room(self._share_path(token))
+        wid, qid = share.get("ws"), share.get("qid")
+        title, created = share.get("title"), share.get("created")
+        if (not isinstance(wid, str) or not re.fullmatch(r"[0-9a-f]{20}", wid) or
+                not isinstance(qid, str) or not valid_id(qid) or not isinstance(title, str) or
+                type(created) not in (int, float) or not 0 <= time.time() - created < SHARE_MAX_AGE):
+            return None
+        folder = os.path.join(self.ws_root, wid)
+        if not os.path.isfile(os.path.join(folder, "Quiz", qid, "quiz.json")):
+            return None
+        email = _read_room(os.path.join(folder, "ws.json")).get("email")
+        if not isinstance(email, str) or hashlib.sha256(email.encode()).hexdigest()[:20] != wid:
+            return None
+        app = self.app_for_email(email)
+        return (app, qid, title) if app is not None else None
+
     def usage(self, app) -> int:
         wid = self.workspace_id(app)
         with self._lock:
@@ -335,6 +371,30 @@ class Hub:
 
 
 class _HostedResponses:
+    # Ett POST som nekas innan kroppen lästs (CSRF, utloggad, okänd väg) läser först en liten kropp. Annars kan
+    # Windows återställa anslutningen (RST) innan klienten hunnit läsa felsvaret. PUT (filer) rörs inte.
+    def handle_one_request(self):
+        self._body_read = False
+        super().handle_one_request()
+
+    def body(self, *args, **kwargs):
+        self._body_read = True
+        return super().body(*args, **kwargs)
+
+    def err(self, code, msg):
+        if self.command == "POST" and not getattr(self, "_body_read", True):
+            self._body_read = True
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = 0
+            if 0 < n <= 1024 * 1024:
+                try:
+                    self.rfile.read(n)
+                except OSError:
+                    pass
+        return super().err(code, msg)
+
     def send_header(self, keyword, value):
         if keyword.lower() != "x-content-type-options":
             super().send_header(keyword, value)
@@ -372,6 +432,21 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
     def identity(self) -> str:
         return self.headers.get(EMAIL_HEADER, self.server.dev_email)
 
+    def _deny(self, code, msg):
+        """Neka innan kroppen lästs. En liten kropp läses först, annars kan Windows återställa anslutningen
+        (RST) innan klienten hunnit läsa svaret. Större kroppar lämnas olästa och anslutningen stängs."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if 0 < n <= 1024 * 1024 and not getattr(self, "_body_read", False):
+            self._body_read = True
+            try:
+                self.rfile.read(n)
+            except OSError:
+                pass
+        return self.err(code, msg)
+
     def _resolve(self):
         p = urlparse(self.path).path
         is_read = self.command in ("GET", "HEAD")
@@ -382,7 +457,7 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
             self._app = self.server.hub.app_for_email(self.identity())
         except HubFull:
             if p.startswith("/api/"):
-                self.err(409, WORKSPACES_FULL)
+                self._deny(409, WORKSPACES_FULL)
             else:
                 page = ('<!doctype html><html lang="sv"><meta charset="utf-8">'
                         f'<title>Musikquiz</title><p>{WORKSPACES_FULL}</p></html>')
@@ -390,14 +465,14 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
                 self.send(409, page.encode(), "text/html; charset=utf-8", headers={"Connection": "close"})
             return False
         if self.app is None:
-            self.err(401, NOT_LOGGED_IN)
+            self._deny(401, NOT_LOGGED_IN)
             return False
         api = p.startswith(("/api/admin/", "/api/host/"))
         page = is_read and (p in ("/", "/edit", "/host", "/hjalp") or
-                            p.startswith(("/static/", "/media/", "/qmedia/")))
+                            p.startswith(("/static/", "/media/", "/qmedia/", "/dela/")))
         if not (api or page) or p in ("/api/admin/lan", "/api/admin/tunnel/restart",
                                       "/api/admin/open-folder", "/api/admin/quit"):
-            self.err(404, "Hittades inte.")
+            self._deny(404, "Hittades inte.")
             return False
         return True
 
@@ -419,13 +494,74 @@ class QuizmasterHandler(_HostedResponses, AdminHandler):
         return self.request_size_ok() and super().handle_expect_100()
 
     def do_GET(self):
-        if self._resolve():
-            super().do_GET()
+        if not self._resolve():
+            return
+        url = urlparse(self.path)
+        if url.path.startswith("/dela/"):
+            if self.app.hub.resolve_share(url.path[6:]) is None:
+                return self.err(404, SHARE_NOT_FOUND)
+            return self.static("share.html")
+        if url.path == "/api/admin/share":
+            token = parse_qs(url.query).get("token", [""])[0]
+            share = self.app.hub.resolve_share(token)
+            if share is None:
+                return self.err(404, SHARE_NOT_FOUND)
+            source, qid, title = share
+            try:
+                quiz = source.lib.load(qid)
+                questions = sum(len(r.get("questions") or []) for r in quiz.get("rounds") or [])
+            except (KeyError, OSError, ValueError):
+                return self.err(404, SHARE_NOT_FOUND)
+            return self.send(200, _json({"title": quiz.get("title") or title, "questions": questions}))
+        super().do_GET()
 
     # AdminHandler.do_HEAD anropar do_GET med samma anrop.
     def do_POST(self):
         if self._resolve() and self.request_size_ok():
             super().do_POST()
+
+    def admin_post(self, p, d):
+        app = self.app
+        hub = app.hub
+        if p == "/api/admin/share":
+            with hub.storage_lock:
+                try:
+                    token = hub.create_share(app, str(d.get("id")))
+                except (KeyError, FileNotFoundError):
+                    return self.err(404, "Quizet finns inte.")
+                except (OSError, ValueError):
+                    return self.err(500, "Kunde inte skapa delningslänken.")
+            return self.send(200, _json({"link": f"{hub.quiz_url}/dela/{token}"}))
+        if p == "/api/admin/share/accept":
+            return self.accept_share(d.get("token"))
+        return super().admin_post(p, d)
+
+    def accept_share(self, token):
+        app = self.app
+        hub = app.hub
+
+        def check_space(size):
+            error = hub.storage_error(app, size)
+            if error:
+                status, message = error
+                raise ImportTooLarge(message, status=status)
+
+        with hub.storage_lock:
+            share = hub.resolve_share(token)
+            if share is None:
+                return self.err(404, SHARE_NOT_FOUND)
+            source, qid, _ = share
+            try:
+                new = app.lib.copy_from(source.lib, qid, check_space=check_space)
+            except ImportTooLarge as e:
+                return self.err(e.status, str(e))
+            except (KeyError, FileNotFoundError):
+                return self.err(404, SHARE_NOT_FOUND)
+            except (OSError, ValueError, TypeError, AttributeError):
+                return self.err(500, "Kunde inte kopiera quizet.")
+            finally:
+                hub.invalidate_usage(app)
+        return self.send(200, _json({"id": new}))
 
     def do_PUT(self):
         if self._resolve() and self.request_size_ok():
@@ -607,7 +743,111 @@ def serve(hub: Hub, play_port: int, qm_port: int, host: str = "127.0.0.1") -> tu
     return play, qm
 
 
+def _admin_workspaces(root):
+    ws_root = os.path.join(root, "ws")
+    if not os.path.isdir(ws_root):
+        return []
+    workspaces = []
+    with os.scandir(ws_root) as entries:
+        for entry in entries:
+            if not re.fullmatch(r"[0-9a-f]{20}", entry.name) or not entry.is_dir(follow_symlinks=False):
+                continue
+            meta = _read_room(os.path.join(entry.path, "ws.json"))
+            if isinstance(meta.get("email"), str):
+                workspaces.append((entry.name, entry.path, meta))
+    return sorted(workspaces)
+
+
+def _admin_date(value):
+    if type(value) not in (int, float):
+        return "–"
+    try:
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(value))
+    except (OSError, OverflowError, ValueError):
+        return "–"
+
+
+def _admin_list(workspaces):
+    limit = int(os.environ.get("MUSIKQUIZ_TOTAL_GB", "100")) * 1024**3
+    rows = []
+    total = 0
+    for wid, folder, meta in workspaces:
+        quiz_dir = os.path.join(folder, "Quiz")
+        count = sum(valid_id(name) and os.path.isfile(os.path.join(quiz_dir, name, "quiz.json"))
+                    for name in os.listdir(quiz_dir)) if os.path.isdir(quiz_dir) else 0
+        size = _disk_usage(folder)
+        total += size
+        rows.append((wid[:8], meta["email"], _admin_date(meta.get("created")),
+                     _admin_date(meta.get("last_used")), f"{count} quiz", f"{size} byte"))
+    for row in rows:
+        print(*row, sep="\t")
+    print(f"Totalt\t{total} / {limit} byte")
+
+
+def _admin_restore(folder, name):
+    trash = os.path.join(folder, "Papperskorg")
+    trashed = {}
+    if os.path.isdir(trash):
+        with os.scandir(trash) as entries:
+            for entry in entries:
+                qid = re.sub(r"-[0-9]{8}-[0-9]{6}$", "", entry.name)
+                if (valid_id(qid) and entry.is_dir(follow_symlinks=False) and
+                        os.path.isfile(os.path.join(entry.path, "quiz.json"))):
+                    trashed[entry.name] = (qid, entry.path)
+    if name is None:
+        for item in sorted(trashed):
+            print(item)
+        return 0
+    if name not in trashed:
+        return 1
+    qid, src = trashed[name]
+    quiz_dir = os.path.join(folder, "Quiz")
+    dest, n = os.path.join(quiz_dir, qid), 2
+    while os.path.lexists(dest):
+        suffix = f"-{n}"
+        dest = os.path.join(quiz_dir, qid[:80 - len(suffix)] + suffix)
+        n += 1
+    os.rename(src, dest)
+    return 0
+
+
+def _admin_delete(root, wid, folder):
+    shutil.rmtree(folder)
+    shares = os.path.join(root, "shares")
+    if os.path.isdir(shares):
+        with os.scandir(shares) as entries:
+            for entry in entries:
+                if (re.fullmatch(r"[0-9a-f]{20}\.json", entry.name) and
+                        entry.is_file(follow_symlinks=False) and _read_room(entry.path).get("ws") == wid):
+                    os.remove(entry.path)
+
+
+def admin(argv: list[str], root: str) -> int:
+    try:
+        match argv:
+            case ["list"]:
+                _admin_list(_admin_workspaces(root))
+                return 0
+            case ["restore", selector] | ["restore", selector, "--quiz", _] | ["delete", selector, "--yes"]:
+                selector = selector.strip().lower()
+            case _:
+                return 2
+        matches = [(wid, folder) for wid, folder, meta in _admin_workspaces(root)
+                   if selector in (wid, wid[:8], meta["email"].lower())]
+        if len(matches) != 1:
+            return 1
+        wid, folder = matches[0]
+        if argv[0] == "restore":
+            return _admin_restore(folder, argv[3] if len(argv) == 4 else None)
+        _admin_delete(root, wid, folder)
+        return 0
+    except (OSError, ValueError):
+        return 1
+
+
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "admin":
+        raise SystemExit(admin(sys.argv[2:], os.environ.get("MUSIKQUIZ_DATA", "/data")))
     quiz_url = os.environ.get("MUSIKQUIZ_QUIZ_URL", "").strip().rstrip("/")
     play_url = os.environ.get("MUSIKQUIZ_PLAY_URL", "").strip().rstrip("/")
     _dev_email(quiz_url)

@@ -172,7 +172,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hue = (name) => [...String(name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
-const teamLabel = (t) => `${t.emoji ? `<i class="em">${t.emoji}</i>` : ""}${esc(t.name)}`;
+const teamLabel = (t) => `${t.emoji ? `<i class="em">${esc(t.emoji)}</i>` : ""}${esc(t.name)}`;
 let podStage = 0, boardKey = "";
 // Egna ljudeffekter (skapade av tools/make_sounds.py) – kan stängas av med 🔔 eller E.
 let fxOn = true;
@@ -266,9 +266,9 @@ const mediaUrl = (f) => "/media/" + encodeURIComponent(f);
 let preload = null, pageActive = true;
 
 function M(f) {
-  if (PRE[f]) return PRE[f];
+  if (PRE[f]) return esc(PRE[f]);
   if (f) slideMedia.add(f);
-  return mediaUrl(f);
+  return esc(mediaUrl(f));
 }
 
 function preloadStatus(p) {
@@ -457,7 +457,7 @@ function renderSlide() {
           <div class="imgq"><img class="cover" src="${M(q.questionImage || q.image)}" alt="">
             <div><h2 class="sub display grad" style="font-size:7vh;margin-bottom:2vh">${q.label}</h2>${optsHtml(q, { col: true })}</div></div></div>`;
       } else {
-        const bg = s.background ? `<div class="notes-bg" style="background-image:url('${M(s.background)}')"></div>` : "";
+        const bg = s.background ? `<div class="notes-bg" style="background-image:url(&quot;${M(s.background)}&quot;)"></div>` : "";
         html = `<div class="slide">${bg}<div class="kicker">Runda ${r.n} · ${esc(r.title)}</div>
           <h2 class="qnum small display grad">${q.label}</h2><p class="sub">${esc(r.instruction)}</p>
           <div class="player"><div class="eq paused" style="height:7vh">${"<span></span>".repeat(15)}</div><div class="bar"><div></div></div></div>
@@ -566,7 +566,7 @@ function renderLive() {
     const box = $("#tanswers");
     if (box) {
       const letter = (a) => { const i = (s.question.options || []).indexOf(a); return i >= 0 ? "ABCD"[i] + " · " : ""; };
-      box.innerHTML = s.teamAnswers.map((t) => `<button class="ta ${t.correct ? "ok" : "bad"} ${t.manual ? "manual" : ""}" data-id="${t.id}" data-c="${t.correct ? 1 : 0}" title="Klicka för att ändra rättningen">
+      box.innerHTML = s.teamAnswers.map((t) => `<button class="ta ${t.correct ? "ok" : "bad"} ${t.manual ? "manual" : ""}" data-id="${esc(t.id)}" data-c="${t.correct ? 1 : 0}" title="Klicka för att ändra rättningen">
         <div class="tn">${t.correct ? "✓" : "✗"} ${teamLabel(t)}</div><div class="tv">${t.answer ? letter(t.answer) + esc(t.answer) : "–"}</div></button>`).join("");
       box.querySelectorAll(".ta").forEach((b) => b.addEventListener("click", () =>
         action({ action: "mark", team: b.dataset.id, key: `${s.round.n - 1}-${s.q}`, value: b.dataset.c !== "1" })));
@@ -645,8 +645,8 @@ function teamPanel() {
   const d = $("#teamDlg");
   const draw = () => {
     d.innerHTML = `<h3>Anslutna lag (${S.teams.length})</h3>
-      <div class="teamlist">${S.teams.map((t) => `<div class="teamrow"><span style="font-size:22px">${t.emoji || "🎵"}</span><span class="nm">${esc(t.name)}</span>
-        <button class="btn ghost xs" data-kick="${t.id}">Ta bort</button></div>`).join("") || `<p class="muted">Inga lag har anslutit ännu.</p>`}</div>
+    <div class="teamlist">${S.teams.map((t) => `<div class="teamrow"><span style="font-size:22px">${esc(t.emoji || "🎵")}</span><span class="nm">${esc(t.name)}</span>
+      <button class="btn ghost xs" data-kick="${esc(t.id)}">Ta bort</button></div>`).join("") || `<p class="muted">Inga lag har anslutit ännu.</p>`}</div>
       <p class="hint">Ta bort ett lag som anslutit av misstag. Lagets svar försvinner också.</p>
       <div class="row" style="justify-content:space-between;margin-top:16px">
         <button class="btn danger sm" data-reset>Börja om quizet…</button><button class="btn sm" data-close autofocus>Stäng</button></div>`;

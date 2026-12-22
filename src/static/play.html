@@ -351,7 +351,7 @@ function scores(s) {
   const me = s.me ? `<div class="meplace card"><div class="muted">Ni ligger på plats</div>
       <div class="display grad">${s.me.place} av ${s.me.of}</div><div>${s.me.total} poäng</div></div>` : "";
   const rows = (s.scores || []).map((x) => `<div class="row card ${s.team && x.name === s.team.name ? "me" : ""}">
-      <span class="pl">${x.place}</span><span class="nm">${x.emoji ? x.emoji + " " : ""}${esc(x.name)}</span><span class="pt">${x.total} p</span></div>`).join("");
+      <span class="pl">${x.place}</span><span class="nm">${x.emoji ? esc(x.emoji) + " " : ""}${esc(x.name)}</span><span class="pt">${x.total} p</span></div>`).join("");
   const thanks = s.kind === "thanks" ? `<p class="note">Tack för att ni spelade!</p>` : "";
   return `<h2 class="display">${title}</h2>${me}<div class="score">${rows}</div>${thanks}`;
 }
@@ -435,7 +435,7 @@ function renderJoin() {
       <label for="name">Lagnamn</label>
       <input id="name" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="T.ex. Bandet utan namn" required>
       <label style="margin-top:14px">Välj lagets symbol</label>
-      <div class="emojis" id="emojis">${(state.emojis || []).map((e) => `<button type="button" class="emo" data-e="${e}">${e}</button>`).join("")}</div>
+    <div class="emojis" id="emojis">${(state.emojis || []).map((e) => `<button type="button" class="emo" data-e="${esc(e)}">${esc(e)}</button>`).join("")}</div>
       <button class="btn" type="submit">Gå med</button>
       <p class="err" id="err"></p>
     </form>`);

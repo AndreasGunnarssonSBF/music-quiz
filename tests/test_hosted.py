@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 import zipfile
-from contextlib import closing, contextmanager, redirect_stderr
+from contextlib import closing, contextmanager, redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -959,6 +959,179 @@ def mp3_clip_tests(root):
         check("facit får hela MP3-filen efter avslöjandet", call(play, "GET", video)[:2] == (200, mp3))
 
 
+def share_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a, b = hub.app_for_email(A), hub.app_for_email(B)
+    auth_a = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+    auth_b = {"X-Forwarded-Email": B, "X-Musikquiz": "1"}
+    create, accept = "/api/admin/share", "/api/admin/share/accept"
+    title = "Quiz att dela"
+    unsafe_title = "<img src=x onerror=alert(1)>"
+    qid = a.lib.create(title)
+    unsafe_id = a.lib.create(unsafe_title)
+    a.lib.save(qid, {"title": title, "rounds": [{"type": "image", "questions": [
+        {"image": "prick.png", "options": ["A", "B"]}]}]})
+    path = os.path.join(a.lib.path(qid), "quiz.json")
+    write_json(path, {**a.lib.load(qid), "okänt": "rensas bort"})
+    write_json(a.lib.state_file(qid), {"step": 5})
+    png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944"
+                        "4154789c6360000002000001e221bc330000000049454e44ae426082")
+    with patch.object(hub, "_share_path", side_effect=AssertionError("Ogiltig token ska inte läsas")):
+        check("tokenens format kontrolleras före uppslag", hub.resolve_share("../ogiltig") is None)
+
+    with ports(hub) as (play, qm), redirect_stderr(io.StringIO()) as log:
+        call(qm, "PUT", f"/api/admin/media?id={qid}&name=prick.png", png, auth_a)
+        call(qm, "PUT", f"/api/admin/media?id={qid}&name=oanvand.png", png * 100, auth_a)
+        s, d, h = call(qm, "POST", create, {"id": qid}, auth_a)
+        prefix = QUIZ_URL + "/dela/"
+        link = d.get("link", "")
+        token = link.removeprefix(prefix) or "saknas"
+        page = "/dela/" + token
+        check("delningslänk skapas", s == 200 and link.startswith(prefix))
+        check("delningslänken har säkerhetshuvuden och cachas inte", h.get("Cache-Control") == "no-store" and
+              h.get("Referrer-Policy") == "no-referrer" and h.get("X-Content-Type-Options") == "nosniff" and
+              bool(h.get("Content-Security-Policy")))
+        check("delningssidan kräver identitet", call(qm, "GET", page)[0] == 401)
+        check("båda delningsanropen kräver identitet", call(qm, "POST", create, {"id": qid})[0] == 401 and
+              call(qm, "POST", accept, {"token": token})[0] == 401)
+        check("båda delningsanropen kräver CSRF-huvudet",
+              call(qm, "POST", create, {"id": qid}, {"X-Forwarded-Email": A})[0] == 403 and
+              call(qm, "POST", accept, {"token": token}, {"X-Forwarded-Email": B})[0] == 403)
+        s, d, _ = call(qm, "GET", page, headers=auth_b)
+        check("mottagaren får delningssidan", s == 200 and isinstance(d, bytes) and
+              "Lägg till i mitt bibliotek".encode() in d)
+        s, d, _ = call(qm, "GET", create + "?token=" + token, headers=auth_b)
+        check("förhandsvisningen visar titel och antal frågor", s == 200 and
+              d == {"title": title, "questions": 1})
+        check("delningslänken finns inte på spelporten", call(play, "GET", page, headers=auth_a)[0] == 404)
+        check("ogiltig token ger 404", call(qm, "POST", accept, {"token": "../ogiltig"}, auth_b)[0] == 404)
+
+        before, total = hub.usage(b), hub.total_usage()
+        hub.quota_bytes = before
+        s, d, _ = call(qm, "POST", accept, {"token": token}, auth_b)
+        check("full kvot hos mottagaren ger 413", s == 413 and d["error"].startswith("Biblioteket är fullt ("))
+        hub.quota_bytes = 2 * 1024**3
+        hub.total_bytes = total
+        s, d, _ = call(qm, "POST", accept, {"token": token}, auth_b)
+        check("fullt på servern ger 507", s == 507 and d["error"] == hosted.SERVER_STORAGE_FULL)
+        check("nekad kopiering lämnar ingen kopia", b.lib.list_ids() == ["exempelquiz"])
+        hub.total_bytes = 100 * 1024**3
+
+        hub.quota_bytes = before + 4096
+        s, d, _ = call(qm, "POST", accept, {"token": token}, auth_b)
+        copied = d.get("id")
+        quizzes = call(qm, "GET", "/api/admin/info", headers=auth_b)[1]["quizzes"]
+        check("mottagaren får en kopia", s == 200 and any(q["id"] == copied and q["title"] == title for q in quizzes))
+        check("media följer med", bool(copied) and b.lib.media_files(copied) == ["prick.png"])
+        if copied:
+            with open(os.path.join(b.lib.media_dir(copied), "prick.png"), "rb") as f:
+                check("kopian har samma bildinnehåll", f.read() == png)
+        check("okända fält och spelläget följer inte med", bool(copied) and
+              "okänt" not in b.lib.load(copied) and not os.path.exists(b.lib.state_file(copied)))
+        check("kopiering uppdaterar utrymmessiffrorna", hub.usage(b) > before and hub.total_usage() > total)
+        a.lib.save(qid, {**a.lib.load(qid), "title": "Ändrad titel"})
+        check("kopian är fristående", bool(copied) and b.lib.load(copied)["title"] == title)
+        s, d, _ = call(qm, "GET", create + "?token=" + token, headers=auth_b)
+        check("förhandsvisningen visar originalets aktuella titel", s == 200 and d.get("title") == "Ändrad titel")
+
+        share_path = os.path.join(root, "shares", hashlib.sha256(token.encode()).hexdigest()[:20] + ".json")
+        if os.path.isfile(share_path):
+            with open(share_path, encoding="utf-8") as f:
+                share = json.load(f)
+            check("delningen sparas under tokenens hash", share.keys() == {"ws", "qid", "title", "created"} and
+                  share["ws"] == hub.workspace_id(a) and share["qid"] == qid and share["title"] == title)
+            restarted = Hub(root, QUIZ_URL, PLAY_URL)
+            resolved = restarted.resolve_share(token)
+            check("delningen finns kvar efter omstart", resolved is not None and resolved[1:] == (qid, title))
+            write_json(share_path, {**share, "created": time.time() - 31 * 86400})
+        check("utgången delning ger 404", link.startswith(prefix) and
+              call(qm, "POST", accept, {"token": token}, auth_b)[0] == 404 and
+              call(qm, "GET", page, headers=auth_b)[0] == 404)
+        check("delningstoken loggas inte", link.startswith(prefix) and token not in log.getvalue())
+
+        hub.quota_bytes = 2 * 1024**3
+        s, d, _ = call(qm, "POST", create, {"id": unsafe_id}, auth_a)
+        unsafe_token = d.get("link", "saknas").removeprefix(prefix)
+        s, d, _ = call(qm, "POST", accept, {"token": unsafe_token}, auth_b)
+        quizzes = call(qm, "GET", "/api/admin/info", headers=auth_b)[1]["quizzes"]
+        check("skadlig titel följer med som text", s == 200 and
+              any(q["id"] == d.get("id") and q["title"] == unsafe_title for q in quizzes))
+
+
+def admin_tests(root):
+    hub = Hub(root, QUIZ_URL, PLAY_URL)
+    a, b = hub.app_for_email(A), hub.app_for_email(B)
+    wid_a, wid_b = hub.workspace_id(a), hub.workspace_id(b)
+    qid = a.lib.create("Quiz i papperskorgen")
+    trashed = a.lib.delete(qid)
+    trash_name = os.path.basename(trashed)
+    token_a = hub.create_share(a, "exempelquiz")
+    token_b = hub.create_share(b, "exempelquiz")
+    auth_a = {"X-Forwarded-Email": A, "X-Musikquiz": "1"}
+
+    def run(*argv):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = getattr(hosted, "admin", lambda argv, root: None)(list(argv), root)
+        return code, out.getvalue()
+
+    with patch.dict(os.environ, {"MUSIKQUIZ_TOTAL_GB": "7"}):
+        os.environ.pop("MUSIKQUIZ_QUIZ_URL", None)
+        result, output = run("list")
+        lines = output.splitlines()
+        check("list visar båda biblioteken med adress och storlek", result == 0 and len(lines) == 3 and
+              any(wid_a[:8] in line and A in line and str(hub.usage(a)) in line for line in lines[:2]) and
+              any(wid_b[:8] in line and B in line and str(hub.usage(b)) in line for line in lines[:2]) and
+              str(hub.total_usage()) in lines[-1] and str(7 * 1024**3) in lines[-1])
+        out = io.StringIO()
+        try:
+            with patch.object(sys, "argv", ["hosted.py", "admin", "list"]), \
+                    patch.dict(os.environ, {"MUSIKQUIZ_DATA": root}), redirect_stdout(out):
+                main()
+        except SystemExit as e:
+            status = e.code
+        else:
+            status = 0
+        check("main kör admin utan quizadress", status == 0 and bool(output) and out.getvalue() == output)
+
+    check("restore listar papperskorgen", run("restore", wid_a[:8]) == (0, trash_name + "\n"))
+    result, output = run("restore", A.upper(), "--quiz", trash_name)
+    check("restore flyttar tillbaka quizet", result == 0 and output == "" and
+          qid in a.lib.list_ids() and not os.path.exists(trashed))
+    result, output = run("delete", A)
+    check("delete kräver --yes", result not in (0, None) and output == "" and
+          qid in a.lib.list_ids() and hub.resolve_share(token_a) is not None)
+
+    with ports(hub) as (play, qm):
+        call(qm, "POST", "/api/admin/start", {"id": "exempelquiz"}, auth_a)
+        code = a.code
+        result, output = run("delete", wid_a[:8], "--yes")
+        s, d, _ = call(qm, "GET", "/api/admin/info", headers=auth_a)
+        fresh = hub.app_for_email(A)
+        check("delete verkar på en server som är igång", result == 0 and output == "" and s == 200 and
+              fresh is not a and d.get("active") is None and [q["id"] for q in d.get("quizzes", [])] == ["exempelquiz"])
+        check("det borttagna bibliotekets rum stängs", bool(code) and call(play, "GET", "/r/" + code)[0] == 404)
+        check("delete tar bort bibliotekets delningar", hub.resolve_share(token_a) is None and
+              hub.resolve_share(token_b) is not None and b.lib.list_ids() == ["exempelquiz"])
+
+    other_wid = wid_b[:8] + ("0" if wid_b[8] != "0" else "1") * 12
+    other = os.path.join(hub.ws_root, other_wid)
+    os.mkdir(other)
+    write_json(os.path.join(other, "ws.json"), {"email": C})
+    result, output = run("delete", wid_b[:8], "--yes")
+    check("ett tvetydigt id får inte ta bort något", result not in (0, None) and output == "" and
+          os.path.isdir(other) and b.lib.list_ids() == ["exempelquiz"])
+
+    title = "Quiz med samma mappnamn"
+    qid = b.lib.create(title)
+    trash_name = os.path.basename(b.lib.delete(qid))
+    current = b.lib.create(title)
+    b.lib.save(current, {"title": "Befintligt quiz"})
+    check("restore behåller det befintliga quizet vid namnkrock",
+          run("restore", wid_b, "--quiz", trash_name) == (0, "") and b.lib.load(current)["title"] == "Befintligt quiz"
+          and b.lib.load(qid + "-2")["title"] == title)
+
+
 tmp = tempfile.mkdtemp(prefix="musikquiz-hosted-")
 try:
     hub_tests(os.path.join(tmp, "hub"))
@@ -979,6 +1152,8 @@ try:
         interface_tests(os.path.join(tmp, "interface"))
         preload_tests(os.path.join(tmp, "preload"))
         mp3_clip_tests(os.path.join(tmp, "mp3"))
+        share_tests(os.path.join(tmp, "shares"))
+        admin_tests(os.path.join(tmp, "admin"))
 finally:
     shutil.rmtree(tmp)
 

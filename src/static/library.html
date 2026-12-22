@@ -100,7 +100,7 @@
   <div class="foot">
     <span id="folderNote">Quizen sparas i <a href="#" id="folder"></a></span>
     <span class="grow"></span>
-    <span>Dela ett quiz: <b>…</b> → Exportera, och skicka filen · </span><span id="ver"></span>
+    <span id="shareNote">Dela ett quiz: <b>…</b> → Exportera, och skicka filen · </span><span id="ver"></span>
   </div>
 </div>
 
@@ -205,7 +205,8 @@ $("#conn").onclick = () => dialog("Hur lagen ansluter", connHtml(),
 function coverHtml(q) {
   const c = (q.covers || []).slice(0, 4);
   if (!c.length) return `<div class="cover empty">${q.rounds && q.questions ? "🎵" : "✨"}</div>`;
-  return `<div class="cover n${c.length}">${c.map((f) => `<img src="/qmedia/${encodeURIComponent(q.id)}/${encodeURIComponent(f)}" alt="" loading="lazy">`).join("")}</div>`;
+  const base = `/qmedia/${encodeURIComponent(q.id)}/`;
+  return `<div class="cover n${c.length}">${c.map((f) => `<img src="${esc(base + encodeURIComponent(f))}" alt="" loading="lazy">`).join("")}</div>`;
 }
 function mainAction(q) {
   if (q.id === INFO.active) return `<a class="btn sm main" href="/host">Till storskärmen</a>`;
@@ -216,6 +217,7 @@ function render() {
   const hosted = INFO.hosted === true;
   for (const selector of ["#conn", "#quit", "#folderNote"]) $(selector).classList.toggle("hidden", hosted);
   $("#account").classList.toggle("hidden", !hosted);
+  if (hosted) $("#shareNote").textContent = "Dela ett quiz via … → Dela · ";
   if (hosted) renderAccount();
   else renderConn();
   $("#folder").textContent = INFO.folder;
@@ -249,7 +251,7 @@ function render() {
         <div class="acts">
           ${mainAction(q)}
           <a class="btn ghost sm" href="/edit?id=${encodeURIComponent(q.id)}">Redigera</a>
-          <button class="btn ghost sm" data-a="more" title="Exportera, duplicera, ta bort">…</button>
+          <button class="btn ghost sm" data-a="more" title="${hosted ? "Dela, exportera, duplicera, ta bort" : "Exportera, duplicera, ta bort"}">…</button>
         </div>
       </div>
     </div>`).join("");
@@ -281,6 +283,7 @@ async function start(q) {
 
 async function more(q) {
   const v = await dialog(q.title, `<div class="menu">
+      ${INFO.hosted ? '<button class="btn ghost sm" data-v="share">Dela</button>' : ""}
       <button class="btn ghost sm" data-v="export">⬇ Exportera quizfil <span class="muted" style="font-weight:400">– för att dela</span></button>
       <button class="btn ghost sm" data-v="dup">⧉ Duplicera</button>
       ${INFO.hosted ? "" : '<button class="btn ghost sm" data-v="folder">📁 Visa mappen</button>'}
@@ -288,6 +291,7 @@ async function more(q) {
     [["Stäng", null, "ghost"]],
     (d, close) => d.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => close(b.dataset.v)));
   try {
+    if (v === "share") await shareQuiz(q);
     if (v === "export") {
       if (INFO.hosted && !await readInfo()) return;
       location.href = "/api/admin/export?id=" + encodeURIComponent(q.id);
@@ -303,6 +307,27 @@ async function more(q) {
       if (ok) { await api("/api/admin/quiz/delete", { id: q.id }); toast("Quizet är borttaget."); load(); }
     }
   } catch (e) { toast(e.message, true); }
+}
+
+async function shareQuiz(q) {
+  const { link } = await api("/api/admin/share", { id: q.id });
+  await dialog("Dela quiz", `<p>Länken gäller i 30 dagar. Kollegan som öppnar den får en egen kopia.</p>
+    <label class="f" for="shareLink">Delningslänk</label>
+    <input class="t" id="shareLink" readonly>
+    <p class="row"><button class="btn sm" type="button" id="copyLink">Kopiera länken</button>
+    <span id="copyStatus" class="hint" role="status"></span></p>`, [["Stäng", null, "ghost"]], (d) => {
+    const input = d.querySelector("#shareLink"), status = d.querySelector("#copyStatus");
+    input.value = link;
+    d.querySelector("#copyLink").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        status.textContent = "Länken är kopierad.";
+      } catch (e) {
+        input.focus(); input.select();
+        status.textContent = "Länken är markerad. Kopiera den med Ctrl+C eller ⌘C.";
+      }
+    };
+  });
 }
 
 async function newQuiz() {

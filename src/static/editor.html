@@ -116,7 +116,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ID = new URLSearchParams(location.search).get("id");
-const MURL = (f) => `/qmedia/${encodeURIComponent(ID)}/${encodeURIComponent(f)}`;
+const MURL = (f) => esc(`/qmedia/${encodeURIComponent(ID)}/${encodeURIComponent(f)}`);
 const isImg = (f) => /\.(jpe?g|png|gif|webp|avif)$/i.test(f || "");
 const isAud = (f) => /\.(mp3|m4a|aac|wav|ogg|oga|opus)$/i.test(f || "");
 let Q = null, MEDIA = new Set(), PROBLEMS = [];
@@ -276,7 +276,7 @@ function mediaField(path, kind, { label, hint, required } = {}) {
         <div class="prog hidden"><div></div></div>
       </div>
       <input type="file" class="hidden" accept="${ACCEPT[kind]}">
-    </div>${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
+    </div>${hint ? `<p class="hint">${esc(hint)}</p>` : ""}</div>`;
 }
 function wireMedia(root) {
   root.querySelectorAll(".mf").forEach((mf) => {
@@ -434,9 +434,9 @@ function questionInner(r, q, ri, qi) {
     body = `${mediaField(`${p}.video`, "av", { label: "Musikvideo eller ljudfil", required: true, hint: "Under frågan hörs bara ljudet – bilden visas först i facit. Ljudfiler (mp3, m4a) går också bra." })}
       ${player ? `<div class="player">${player}</div>
       <div class="trim">
-        <div><label class="f">Starta vid (sekunder)</label><input class="t" inputmode="decimal" data-path="${p}" data-trim="0" value="${tr[0] ?? ""}" placeholder="0"></div>
+        <div><label class="f">Starta vid (sekunder)</label><input class="t" inputmode="decimal" data-path="${p}" data-trim="0" value="${esc(tr[0])}" placeholder="0"></div>
         <button type="button" class="btn ghost xs" data-qact="setstart">Sätt start här</button>
-        <div><label class="f">Sluta vid (sekunder)</label><input class="t" inputmode="decimal" data-path="${p}" data-trim="1" value="${tr[1] ?? ""}" placeholder="till slutet"></div>
+        <div><label class="f">Sluta vid (sekunder)</label><input class="t" inputmode="decimal" data-path="${p}" data-trim="1" value="${esc(tr[1])}" placeholder="till slutet"></div>
         <button type="button" class="btn ghost xs" data-qact="setend">Sätt slut här</button>
       </div><p class="hint">Spela upp, pausa där musiken ska börja eller sluta och tryck på knappen.</p>` : ""}
       <div class="two" style="margin-top:12px">

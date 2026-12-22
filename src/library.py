@@ -150,6 +150,26 @@ class Library:
         self.save(new, quiz)
         return new
 
+    def copy_from(self, src_lib: "Library", qid: str, *, check_space=None) -> str:
+        """Kopierar ett quiz och dess använda media till ett nytt quiz."""
+        quiz = clean_quiz(src_lib.load(qid))
+        src_media = os.path.join(src_lib.path(qid), "media")
+        media = media_list(quiz, src_media)
+        payload = json.dumps(quiz, ensure_ascii=False, indent=2).encode("utf-8")
+        if check_space is not None:
+            check_space(len(payload) + sum(item["size"] for item in media))
+        with tempfile.TemporaryDirectory(prefix="import-", dir=self.tmp_dir) as staging:
+            dst_media = os.path.join(staging, "media")
+            os.mkdir(dst_media)
+            for item in media:
+                name = item["name"]
+                shutil.copyfile(os.path.join(src_media, name), os.path.join(dst_media, name))
+            with open(os.path.join(staging, "quiz.json"), "wb") as f:
+                f.write(payload)
+            new = self.new_id(quiz["title"])
+            os.rename(staging, os.path.join(self.quiz_dir, new))
+        return new
+
     def delete(self, qid):
         """Flyttar quizet till Papperskorg/ i stället för att radera det."""
         src = self.path(qid)
